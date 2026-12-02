@@ -8,9 +8,9 @@ export type NarrativeModel = {
   systemsStartNode: number;
   chapterGalleryNode: number;
   galleryStartNode: number;
-  virtualChapterAgentNode: number;
+  virtualChapterContactNode: number;
   virtualLastNode: number;
-  physicalChapterAgentNode: number;
+  physicalChapterContactNode: number;
   physicalLastNode: number;
 };
 
@@ -24,10 +24,10 @@ export const buildNarrativeModel = (
   const systemsStartNode = chapterSystemsNode + 1;
   const chapterGalleryNode = systemsStartNode + systemCount;
   const galleryStartNode = chapterGalleryNode + 1;
-  const virtualChapterAgentNode = galleryStartNode + artworkCount;
-  const virtualLastNode = virtualChapterAgentNode + 1;
-  const physicalChapterAgentNode = galleryStartNode + 1;
-  const physicalLastNode = physicalChapterAgentNode + 1;
+  const virtualChapterContactNode = galleryStartNode + artworkCount;
+  const virtualLastNode = virtualChapterContactNode + 1;
+  const physicalChapterContactNode = galleryStartNode + 1;
+  const physicalLastNode = physicalChapterContactNode + 1;
 
   return {
     careerStartNode,
@@ -35,11 +35,23 @@ export const buildNarrativeModel = (
     systemsStartNode,
     chapterGalleryNode,
     galleryStartNode,
-    virtualChapterAgentNode,
+    virtualChapterContactNode,
     virtualLastNode,
-    physicalChapterAgentNode,
+    physicalChapterContactNode,
     physicalLastNode,
   };
+};
+
+// Index of the menu section that owns a virtual node. Chapter bridges belong to the section they introduce.
+export const sectionIndexForNode = (
+  node: number,
+  model: NarrativeModel = narrativeModel,
+): number => {
+  if (node < model.careerStartNode - 0.5) return 0;
+  if (node < model.systemsStartNode - 0.5) return 1;
+  if (node < model.galleryStartNode - 0.5) return 2;
+  if (node < model.virtualChapterContactNode - 0.5) return 3;
+  return 4;
 };
 
 export const narrativeModel = buildNarrativeModel();

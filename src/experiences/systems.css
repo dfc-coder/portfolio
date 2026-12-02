@@ -324,6 +324,51 @@ html.systems-refined-ready .ref-scene--systems {
   letter-spacing: -.022em;
 }
 
+.systems-project__repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 14px;
+  color: var(--color-paper);
+  font: 500 var(--t-meta)/1.2 var(--font-info);
+  letter-spacing: .06em;
+  background: linear-gradient(var(--color-accent), var(--color-accent)) 0 calc(50% + .85em) / 0% 1px no-repeat;
+  transition: background-size .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.systems-project__repo i {
+  display: inline-block;
+  font-style: normal;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), color var(--motion-fast) ease;
+}
+
+.systems-project__repo span {
+  color: var(--color-accent);
+  letter-spacing: .14em;
+}
+
+.systems-project__repo:hover {
+  background-size: 100% 1px;
+}
+
+.systems-project__repo:hover i {
+  color: var(--color-accent);
+  transform: translate(4px, -4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .systems-project__repo,
+  .systems-project__repo i {
+    transition: none;
+  }
+}
+
+.systems-project__repo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
 .systems-project__architecture {
   position: absolute;
   z-index: 29;
@@ -458,13 +503,13 @@ html.systems-refined-ready .ref-scene--systems {
 .systems-graph__node text {
   fill: rgba(238, 234, 226, .76);
   font-family: var(--font-info);
-  font-size: 1.45px;
+  font-size: 1.9px;
   letter-spacing: .04em;
 }
 
 .systems-graph__node-label {
   fill: rgba(238, 234, 226, .99);
-  font-size: 1.7px;
+  font-size: 2.2px;
 }
 
 .systems-graph__edge-label {
@@ -627,4 +672,13 @@ html.systems-refined-ready .ref-scene--systems {
   .systems-project__detail {
     top: 72%;
   }
+}
+
+/* Spanish titles carry longer words ("documentos", "financiero"): scale them to the identity column
+   instead of letting them run under the diagram. */
+html[lang="es"] .systems-project:is([data-project="01"], [data-project="02"], [data-project="03"], [data-project="04"]) h3 {
+  max-width: 100%;
+  font-size: clamp(2.7rem, 4.1vw, 5rem);
+  hyphens: auto;
+  overflow-wrap: break-word;
 }

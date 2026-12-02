@@ -33,16 +33,16 @@ export const mapPhysicalProgressToVirtualProgress = (
     return clamp01(physicalNode / model.virtualLastNode);
   }
 
-  if (physicalNode >= model.physicalChapterAgentNode) {
+  if (physicalNode >= model.physicalChapterContactNode) {
     const virtualNode =
-      model.virtualChapterAgentNode +
-      (physicalNode - model.physicalChapterAgentNode);
+      model.virtualChapterContactNode +
+      (physicalNode - model.physicalChapterContactNode);
     return clamp01(virtualNode / model.virtualLastNode);
   }
 
   const galleryLocal =
     (physicalNode - model.galleryStartNode) /
-    (model.physicalChapterAgentNode - model.galleryStartNode);
+    (model.physicalChapterContactNode - model.galleryStartNode);
 
   if (galleryLocal <= GALLERY_EXIT_START) {
     return clamp01(model.galleryStartNode / model.virtualLastNode);
@@ -51,10 +51,10 @@ export const mapPhysicalProgressToVirtualProgress = (
   const exitProgress = smoother(
     (galleryLocal - GALLERY_EXIT_START) / (1 - GALLERY_EXIT_START),
   );
-  const exitStartNode = model.virtualChapterAgentNode - GALLERY_EXIT_VIRTUAL_LEAD;
+  const exitStartNode = model.virtualChapterContactNode - GALLERY_EXIT_VIRTUAL_LEAD;
   const virtualNode =
     exitStartNode +
-    (model.virtualChapterAgentNode - exitStartNode) * exitProgress;
+    (model.virtualChapterContactNode - exitStartNode) * exitProgress;
 
   return clamp01(virtualNode / model.virtualLastNode);
 };
@@ -66,9 +66,9 @@ const sceneForNode = (node: number, model: NarrativeModel): NarrativeScene => {
   if (node < model.systemsStartNode - 0.5) return "chapter";
   if (node < model.chapterGalleryNode - 0.5) return "systems";
   if (node < model.galleryStartNode - 0.5) return "chapter";
-  if (node < model.virtualChapterAgentNode - 0.5) return "gallery";
+  if (node < model.virtualChapterContactNode - 0.5) return "gallery";
   if (node < model.virtualLastNode - 0.5) return "chapter";
-  return "agent";
+  return "contact";
 };
 
 const crossfadeAt = (node: number, boundary: number, width: number) =>
@@ -92,8 +92,8 @@ const sceneOpacities = (
   const chapterToSystems = crossfadeAt(node, model.systemsStartNode - 0.5, width);
   const systemsToChapter = crossfadeAt(node, model.chapterGalleryNode - 0.5, width);
   const chapterToGallery = crossfadeAt(node, model.galleryStartNode - 0.5, width);
-  const galleryToChapter = crossfadeAt(node, model.virtualChapterAgentNode - 0.5, width);
-  const chapterToAgent = crossfadeAt(node, model.virtualLastNode - 0.5, width);
+  const galleryToChapter = crossfadeAt(node, model.virtualChapterContactNode - 0.5, width);
+  const chapterToContact = crossfadeAt(node, model.virtualLastNode - 0.5, width);
 
   return {
     hero: 1 - heroToChapter,
@@ -103,8 +103,8 @@ const sceneOpacities = (
     systems: chapterToSystems * (1 - systemsToChapter),
     chapterGallery: systemsToChapter * (1 - chapterToGallery),
     gallery: chapterToGallery * (1 - galleryToChapter),
-    chapterAgent: galleryToChapter * (1 - chapterToAgent),
-    agent: chapterToAgent,
+    chapterContact: galleryToChapter * (1 - chapterToContact),
+    contact: chapterToContact,
   };
 };
 
@@ -112,15 +112,6 @@ const wheelDeltaPixels = (event: WheelEvent) => {
   if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) return event.deltaY * 16;
   if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) return event.deltaY * innerHeight;
   return event.deltaY;
-};
-
-const nestedScrollerCanConsume = (target: EventTarget | null, delta: number) => {
-  const element = target instanceof Element ? target : null;
-  const scroller = element?.closest<HTMLElement>(".agent-lane");
-  if (!scroller) return false;
-
-  if (delta < 0) return scroller.scrollTop > 0;
-  return scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1;
 };
 
 export const mountScrollSyncController = () => {
@@ -132,9 +123,6 @@ export const mountScrollSyncController = () => {
   const track = document.querySelector<HTMLElement>(".ref-track");
   const stage = document.querySelector<HTMLElement>(".ref-stage");
   const portfolio = document.querySelector<HTMLElement>(".ref-portfolio");
-  const progressCurrent = document.querySelector<HTMLElement>(
-    ".ref-progress > span:first-child",
-  );
 
   if (!track || !stage || !portfolio) return () => undefined;
   if (track.dataset.scrollSyncOwner === "physical") return () => undefined;
@@ -145,6 +133,15 @@ export const mountScrollSyncController = () => {
   track.dataset.scrollSyncOwner = "physical";
   track.style.setProperty("height", `${trackHeightVh}vh`, "important");
 
+  // These crossfade values sit at 0 or 1 for most of the scroll. A custom property on the stage
+  // restyles every scene, so an unchanged value is never written again.
+  const stageValues = new Map<string, string>();
+  const setStageVar = (name: string, value: string) => {
+    if (stageValues.get(name) === value) return;
+    stageValues.set(name, value);
+    stage.style.setProperty(name, value);
+  };
+
   const applyState = (physicalProgress: number) => {
     const physical = clamp01(physicalProgress);
     const progress = mapPhysicalProgressToVirtualProgress(physical, model);
@@ -152,24 +149,16 @@ export const mountScrollSyncController = () => {
     const scene = sceneForNode(node, model);
     const opacity = sceneOpacities(node, model, compactQuery.matches);
 
-    portfolio.style.setProperty("--physical-scroll-progress", physical.toFixed(5));
-    progressCurrent?.setAttribute(
-      "data-scroll-progress",
-      String(Math.round(physical * 100)).padStart(2, "0"),
-    );
-
     stage.dataset.scene = scene;
-    stage.style.setProperty("--progress", progress.toFixed(6));
-    stage.style.setProperty("--scroll-director-progress", progress.toFixed(6));
-    stage.style.setProperty("--hero", opacity.hero.toFixed(6));
-    stage.style.setProperty("--career", opacity.career.toFixed(6));
-    stage.style.setProperty("--systems", opacity.systems.toFixed(6));
-    stage.style.setProperty("--gallery", opacity.gallery.toFixed(6));
-    stage.style.setProperty("--agent", opacity.agent.toFixed(6));
-    stage.style.setProperty("--chapter-career", opacity.chapterCareer.toFixed(6));
-    stage.style.setProperty("--chapter-systems", opacity.chapterSystems.toFixed(6));
-    stage.style.setProperty("--chapter-gallery", opacity.chapterGallery.toFixed(6));
-    stage.style.setProperty("--chapter-agent", opacity.chapterAgent.toFixed(6));
+    setStageVar("--hero", opacity.hero.toFixed(4));
+    setStageVar("--career", opacity.career.toFixed(4));
+    setStageVar("--systems", opacity.systems.toFixed(4));
+    setStageVar("--gallery", opacity.gallery.toFixed(4));
+    setStageVar("--contact", opacity.contact.toFixed(4));
+    setStageVar("--chapter-career", opacity.chapterCareer.toFixed(4));
+    setStageVar("--chapter-systems", opacity.chapterSystems.toFixed(4));
+    setStageVar("--chapter-gallery", opacity.chapterGallery.toFixed(4));
+    setStageVar("--chapter-contact", opacity.chapterContact.toFixed(4));
 
     narrativeRuntime.publish({
       physicalProgress: physical,
@@ -233,11 +222,8 @@ export const mountScrollSyncController = () => {
   const indexButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".ref-index > button"),
   );
-  const brand = document.querySelector<HTMLButtonElement>(".ref-brand");
-  const indexToggle = document.querySelector<HTMLButtonElement>(".ref-index-toggle");
 
   const navigationNodes = new Map<HTMLButtonElement, number>();
-  if (brand) navigationNodes.set(brand, 0);
 
   const indexNodes = [
     0,
@@ -250,6 +236,12 @@ export const mountScrollSyncController = () => {
   indexButtons.forEach((button, index) => {
     const node = indexNodes[index];
     if (node !== undefined) navigationNodes.set(button, node);
+  });
+
+  // "03 / 05" + "Systems", read from the menu button the visitor pressed.
+  const sectionLabel = (button: HTMLButtonElement) => ({
+    index: `${button.querySelector("span")?.textContent?.trim() ?? ""} / ${String(indexNodes.length).padStart(2, "0")}`,
+    title: button.querySelector("strong")?.textContent?.trim() ?? "",
   });
 
   const onNavigationClick = (event: MouseEvent) => {
@@ -265,17 +257,21 @@ export const mountScrollSyncController = () => {
     const currentNode = trigger.progress * model.physicalLastNode;
     const direction = node >= currentNode ? 1 : -1;
 
-    if (indexToggle?.getAttribute("aria-expanded") === "true") {
-      indexToggle.click();
-    }
+    // Already there: nothing to transition.
+    if (Math.abs(node - currentNode) < 0.25) return;
 
-    transitionSectionNavigation(() => jumpToPhysicalNode(node), direction);
+    transitionSectionNavigation(
+      () => jumpToPhysicalNode(node),
+      direction,
+      sectionLabel(button),
+    );
   };
 
   const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || event.metaKey) return;
+    if (portfolio.classList.contains("is-text-mode")) return;
 
-    if (document.documentElement.classList.contains("is-section-transitioning")) {
+    if (document.documentElement.classList.contains("is-section-covering")) {
       event.preventDefault();
       return;
     }
@@ -289,7 +285,7 @@ export const mountScrollSyncController = () => {
     }
 
     const delta = wheelDeltaPixels(event);
-    if (!delta || nestedScrollerCanConsume(event.target, delta)) return;
+    if (!delta) return;
 
     event.preventDefault();
     const origin = scrollTween ? targetScrollY : scrollY;
@@ -347,20 +343,16 @@ export const mountScrollSyncController = () => {
     removeEventListener("pointerdown", stopSmoothScroll);
     track.style.removeProperty("height");
     delete track.dataset.scrollSyncOwner;
-    portfolio.style.removeProperty("--physical-scroll-progress");
-    progressCurrent?.removeAttribute("data-scroll-progress");
     [
-      "--progress",
-      "--scroll-director-progress",
       "--hero",
       "--career",
       "--systems",
       "--gallery",
-      "--agent",
+      "--contact",
       "--chapter-career",
       "--chapter-systems",
       "--chapter-gallery",
-      "--chapter-agent",
+      "--chapter-contact",
     ].forEach((property) => stage.style.removeProperty(property));
   };
 };

@@ -55,7 +55,7 @@
 
   .trajectory-entry__context dt {
     margin-bottom: 4px !important;
-    font-size: 8.5px !important;
+    font-size: 11px !important;
   }
 
   .trajectory-entry__context dd {
@@ -82,12 +82,12 @@
   }
 
   .trajectory-entry__focus h4 {
-    font-size: 8.5px !important;
+    font-size: 11px !important;
   }
 
   .trajectory-entry__focus ul {
     gap: 6px 9px !important;
-    font-size: 8.5px !important;
+    font-size: 11px !important;
     line-height: 1.18 !important;
   }
 

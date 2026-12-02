@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
+import { readSource } from "./helpers/read-source.mjs";
 
 const root = process.cwd();
-const read = (path) => readFile(resolve(root, path), "utf8");
+const read = readSource;
 const absent = (path) => assert.rejects(access(resolve(root, path)));
 
 const removedFrontendLayers = [
@@ -51,33 +52,16 @@ test("architecture: pnpm remains the only frontend package manager", async () =>
   assert.ok(packageJson.dependencies.vue);
 });
 
-test("architecture: main mounts one shared WebGL stage and predictable CSS ownership", async () => {
+test("architecture: the active app mounts the motion-led portfolio experience", async () => {
   const main = await read("src/main.ts");
-  const ordered = [
-    'import "./styles/theme.css"',
-    'import "./styles/base.css"',
-    'import "./styles/shell.css"',
-    'import "./graphics/stage-graphics.css"',
-    'import "./experiences/scroll.css"',
-    'import "./components/agent/agent.css"',
-    'import "./experiences/hero.css"',
-    'import "./experiences/trajectory.css"',
-    'import "./experiences/systems.css"',
-    'import "./experiences/continuity.css"',
-    'import "./styles/chapter-bridges.css"',
-    'import "./experiences/gallery.css"',
-  ];
+  const app = await read("src/App.vue");
 
-  let previous = -1;
-  for (const statement of ordered) {
-    const index = main.indexOf(statement);
-    assert.ok(index > previous, `${statement} must be present and ordered`);
-    previous = index;
-  }
-
-  assert.match(main, /mountStageGraphics\(\)/);
+  assert.match(app, /PortfolioExperience/);
+  assert.match(main, /mountHeroExperience\(\)/);
+  assert.match(main, /mountSystemsExperience\(\)/);
+  assert.match(main, /mountGalleryGel\(\)/);
   assert.match(main, /mountScrollSyncController\(\)/);
-  assert.doesNotMatch(main, /design-system|cinematic|systems-motion|trajectory-bridge/);
+  assert.match(main, /mountStageGraphics\(\)/);
 });
 
 test("semantics: visual narrative keeps one h1 and stable chapter headings", async () => {
@@ -85,19 +69,21 @@ test("semantics: visual narrative keeps one h1 and stable chapter headings", asy
   const header = await read("src/components/narrative/NarrativeHeader.vue");
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
-  const agent = await read("src/components/agent/AgentOS.vue");
+  const contact = await read("src/components/narrative/ContactScene.vue");
   const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
 
-  assert.equal((portfolio.match(/<h1\b/g) ?? []).length, 1);
+  const experience = portfolio.slice(0, portfolio.indexOf('<section id="ref-fallback"'));
+
+  assert.equal((experience.match(/<h1\b/g) ?? []).length, 1);
   assert.match(portfolio, /<h1 class="ref-hero__title"/);
   assert.match(header, /<h2 class="narrative-header__heading"/);
   assert.match(trajectory, /<NarrativeHeader[\s\S]*class="trajectory-header"/);
   assert.match(systems, /<NarrativeHeader[\s\S]*class="systems-header"/);
   assert.match(trajectory, /<h3>\{\{ experience\.role \}\}<\/h3>/);
   assert.match(systems, /<h3>\{\{ project\.title \}\}<\/h3>/);
-  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL \/ MATERIAL ARCHIVE/);
-  assert.match(agent, /<h2 class="ref-marker">[\s\S]*THE INTERFACE/);
-  assert.doesNotMatch(fallback, /<h1\b/);
+  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
+  assert.match(contact, /<h2 class="ref-marker">[\s\S]*CONTACT/);
+  assert.match(fallback, /<component :is="textMode \? 'h1' : 'p'" class="ref-fallback__title">/, "the text version has its own single h1, only while it is shown");
 });
 
 test("architecture: runtime anchor headers cannot be removed by visual refactors", async () => {
@@ -175,14 +161,13 @@ test("architecture: mobile refinement is isolated from desktop ownership", async
   assert.match(mobile, /--narrative-rail-x:\s*8\.5%/);
   assert.match(mobile, /\.narrative-header__meta\s*\{[^}]*display:\s*none\s*!important/is);
   assert.match(mobile, /\.systems-project__detail,[\s\S]*display:\s*none\s*!important/);
-  assert.match(mobile, /\.agent-core\s*\{[^}]*64vw/is);
   assert.match(trajectory, /entryPresence\(Math\.abs\(roleOffset\), compact\)/);
   assert.match(systemsMotion, /MOBILE_SYSTEMS_TIMING/);
   assert.match(galleryTransition, /MOBILE_ENTRY_START_OFFSET = -1\.04/);
   assert.match(scroll, /MOBILE_SCENE_CROSSFADE_WIDTH = 0\.22/);
 });
 
-test("architecture: persistent Three stage and isolated menu WebGL have separate lifecycles", async () => {
+test("architecture: persistent Three stage owns WebGL; the menu transition is plain DOM", async () => {
   const graphics = await read("src/graphics/stageGraphics.ts");
   const hero = await read("src/experiences/hero.ts");
   const transition = await read("src/experiences/section-transition.ts");
@@ -190,18 +175,12 @@ test("architecture: persistent Three stage and isolated menu WebGL have separate
 
   assert.equal((graphics.match(/new THREE\.WebGLRenderer/g) ?? []).length, 1);
   assert.match(graphics, /const atmosphereFragment/);
-  assert.match(graphics, /const agentVertex/);
-  assert.match(graphics, /new THREE\.Points/);
-  assert.match(graphics, /new THREE\.PerspectiveCamera/);
   assert.match(graphics, /renderer\.render\(this\.atmosphereScene/);
-  assert.match(graphics, /renderer\.render\(this\.agentScene/);
   assert.doesNotMatch(hero, /three|WebGLRenderer|ShaderMaterial/);
 
-  assert.match(transition, /document\.createElement\("canvas"\)/);
-  assert.match(transition, /document\.body\.append\(canvas\)/);
-  assert.match(transition, /getContext\("webgl"/);
-  assert.match(transition, /const fragmentShader/);
-  assert.match(transition, /gsap\.timeline/);
+  assert.match(transition, /document\.body\.append\(overlay\)/);
+  assert.doesNotMatch(transition, /getContext|WebGL|fragmentShader/);
+  assert.match(transition, /gsap\s*\.timeline/);
   assert.doesNotMatch(transition, /requestAnimationFrame/);
   assert.match(continuity, /\.ref-navigation-transition\.is-active/);
 });
@@ -211,16 +190,16 @@ test("architecture: section titles share one register without changing component
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
   const portfolio = await read("src/components/PortfolioExperience.vue");
-  const agent = await read("src/components/agent/AgentOS.vue");
+  const contact = await read("src/components/narrative/ContactScene.vue");
 
   assert.match(bridges, /Persistent section chrome/);
-  assert.match(bridges, /\.narrative-header,[\s\S]*\.ref-scene--gallery > \.ref-marker,[\s\S]*\.ref-scene--agent \.ref-marker/);
+  assert.match(bridges, /\.narrative-header,[\s\S]*\.ref-scene--gallery > \.ref-marker,[\s\S]*\.ref-scene--contact \.ref-marker/);
   assert.match(bridges, /left:\s*var\(--shell-gutter,\s*22px\)\s*!important/);
   assert.match(bridges, /top:\s*22px\s*!important/);
   assert.match(trajectory, /class="trajectory-header"/);
   assert.match(systems, /class="systems-header"/);
-  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL \/ MATERIAL ARCHIVE/);
-  assert.match(agent, /<h2 class="ref-marker">[\s\S]*THE INTERFACE/);
+  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
+  assert.match(contact, /<h2 class="ref-marker">[\s\S]*CONTACT/);
 });
 
 test("architecture: CSS owns only static surface texture and small UI motion", async () => {
@@ -239,23 +218,13 @@ test("architecture: continuity no longer owns an animation loop", async () => {
   const runtime = await read("src/experiences/continuity.ts");
   const component = await read("src/components/PortfolioExperience.vue");
 
+  const cursor = await read("src/experiences/cursor.ts");
+
   assert.match(runtime, /mountSectionTransition/);
-  assert.match(runtime, /addEventListener\("pointermove"/);
+  assert.match(runtime, /mountCursor/);
+  assert.match(cursor, /addEventListener\("pointermove"/);
   assert.doesNotMatch(runtime, /requestAnimationFrame/);
   assert.doesNotMatch(component, /pointermove|cursorFrame|requestAnimationFrame|ref-cursor/);
-});
-
-test("architecture: Agent UI drives shared Three state and batches stream rendering", async () => {
-  const os = await read("src/components/agent/AgentOS.vue");
-  const runtime = await read("src/components/agent/useAgentRuntime.ts");
-
-  assert.match(os, /setAgentVisualPhase/);
-  assert.match(os, /pulseAgentVisual/);
-  assert.doesNotMatch(os, /AsciiFluidCanvas/);
-  assert.match(runtime, /pendingText/);
-  assert.match(runtime, /scheduleStreamFlush/);
-  assert.match(runtime, /requestAnimationFrame\(flushStream\)/);
-  assert.doesNotMatch(runtime, /localProvider|CORPUS|CorpusEntry|chunkify|Math\.random/);
 });
 
 test("architecture: Gallery remains isolated outside its active scene", async () => {
@@ -271,7 +240,5 @@ test("architecture: Gallery remains isolated outside its active scene", async ()
 
 test("architecture: backend compatibility facades stay removed", async () => {
   await Promise.all(removedBackendFacades.map(absent));
-  const router = await read("server/app/api/router.py");
-  assert.match(router, /class ChatRequest\(BaseModel\)/);
-  assert.match(router, /def encode_sse\(/);
+  await absent("server/app/api/router.py");
 });

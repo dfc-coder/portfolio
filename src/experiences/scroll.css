@@ -15,27 +15,11 @@ body::-webkit-scrollbar {
   min-height: 100vh;
 }
 
-.ref-progress b {
-  transform: scaleX(var(--physical-scroll-progress, 0)) !important;
-}
-
-.ref-progress > span:first-child {
-  position: relative;
-  color: transparent;
-}
-
-.ref-progress > span:first-child::after {
-  content: attr(data-scroll-progress);
-  position: absolute;
-  inset: 0;
-  color: #aaa49a;
-}
-
 .ref-scene--hero,
 .ref-scene--career,
 .ref-scene--systems,
 .ref-scene--gallery,
-.ref-scene--agent {
+.ref-scene--contact {
   animation: none !important;
   animation-timeline: auto !important;
   animation-range: normal !important;
@@ -66,13 +50,20 @@ body::-webkit-scrollbar {
   pointer-events: none !important;
 }
 
-/* Gallery -> THE INTERFACE -> Agent is an exclusive state boundary. */
-.ref-stage[data-scene="gallery"] .ref-scene--chapter[data-chapter="agent"] {
+/* Contact links exist for keyboard and pointer only while the scroll director owns the scene. */
+.ref-stage:not([data-scene="contact"]) .ref-scene--contact {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Gallery -> THE NEXT STEP -> Contact is an exclusive state boundary. */
+.ref-stage[data-scene="gallery"] .ref-scene--chapter[data-chapter="contact"] {
   opacity: 0 !important;
   visibility: hidden !important;
 }
 
-.ref-stage[data-scene="agent"] .ref-scene--chapter[data-chapter="agent"] {
+.ref-stage[data-scene="contact"] .ref-scene--chapter[data-chapter="contact"] {
   opacity: 0 !important;
   visibility: hidden !important;
 }
@@ -84,6 +75,6 @@ body::-webkit-scrollbar {
 .ref-stage[data-scene="career"] .ref-scene--career,
 .ref-stage[data-scene="systems"] .ref-scene--systems,
 .ref-stage[data-scene="gallery"] .ref-scene--gallery,
-.ref-stage[data-scene="agent"] .ref-scene--agent {
+.ref-stage[data-scene="contact"] .ref-scene--contact {
   pointer-events: auto !important;
 }

@@ -1,0 +1,203 @@
+/* Isometric floor-plan diagram: a cream sheet laid on the dark stage.
+   --graph-build (0..1, set per project by the scroll runtime) assembles the scene. */
+.systems-graph-field.is-iso {
+  inset: 36px 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: #f5eedf;
+  box-shadow: 0 0 0 1px rgba(9, 9, 8, .6), 0 28px 70px -30px rgba(0, 0, 0, .85);
+}
+
+.systems-graph-field.is-iso::before,
+.systems-graph-field.is-iso::after,
+.systems-graph-field.is-iso .systems-graph-field__crosshair {
+  display: none;
+}
+
+.iso-graph {
+  --ink: #1d1a16;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+
+.iso-grid__line {
+  fill: none;
+  stroke: rgba(112, 92, 62, .16);
+  stroke-width: 1;
+}
+
+.iso-node,
+.iso-pill,
+.iso-edge,
+.iso-edge-label {
+  --p: clamp(0, calc((var(--graph-build, 0) - var(--s, 0)) / .45), 1);
+}
+
+.iso-pill {
+  opacity: var(--p);
+}
+
+.iso-node__rise {
+  opacity: var(--p);
+  transform: translateY(calc((1 - var(--p)) * -18px));
+}
+
+/* Hover: the block lifts, its connections turn terracotta and thicken, the rest recedes. */
+.iso-node {
+  /* The scene layer ignores the pointer; the painted blocks opt back in (the empty sheet stays inert). */
+  pointer-events: auto;
+  cursor: default;
+  transition: opacity .25s ease;
+}
+
+.iso-node__rise {
+  translate: 0 0;
+  transition: translate .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.iso-node.is-hover .iso-node__rise { translate: 0 -7px; }
+.iso-node.is-quiet { opacity: .4; }
+
+.iso-edge__line,
+.iso-edge__head {
+  transition: stroke .2s ease, fill .2s ease, stroke-width .2s ease;
+}
+
+.iso-graph.has-hover .iso-edge:not(.is-lit) { opacity: .25; }
+.iso-edge { transition: opacity .25s ease; }
+
+.iso-edge.is-lit .iso-edge__line { stroke: #b4532f; stroke-width: 3; }
+.iso-edge.is-lit .iso-edge__head { fill: #b4532f; }
+
+.iso-face {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.iso-face--top { fill: var(--top); }
+.iso-face--left { fill: var(--left); }
+.iso-face--right { fill: var(--right); }
+
+.iso-icon path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.iso-node__label {
+  fill: var(--ink);
+  font: 700 calc(var(--fs, 14) * 1px)/1 var(--font-info);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.iso-pill__body {
+  fill: #fffaf0;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.iso-pill__shadow { fill: var(--ink); }
+
+.iso-pill text {
+  fill: var(--ink);
+  font: 600 13px/1 var(--font-info);
+  letter-spacing: .03em;
+}
+
+.iso-edge__line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p));
+}
+
+.iso-edge__head {
+  fill: var(--ink);
+  opacity: clamp(0, calc((var(--p) - .8) * 5), 1);
+}
+
+.iso-edge-label {
+  opacity: clamp(0, calc((var(--p) - .8) * 5), 1);
+}
+
+.iso-edge-label rect {
+  fill: #fffaf0;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.iso-edge-label text {
+  fill: var(--ink);
+  font: 700 10.5px/1 var(--font-info);
+  letter-spacing: .08em;
+}
+
+.iso-badge circle {
+  fill: var(--ink);
+}
+
+.iso-badge text {
+  fill: #fffaf0;
+  font: 700 12px/1 var(--font-info);
+}
+
+/* Recovery branch in terracotta; dependency links dashed and arrowless. */
+.iso-edge.is-fail .iso-edge__line { stroke: #b4532f; }
+.iso-edge.is-fail .iso-edge__head { fill: #b4532f; }
+.iso-edge-label.is-fail rect { stroke: #b4532f; }
+.iso-edge-label.is-fail text { fill: #9a4425; }
+
+.iso-edge.is-link .iso-edge__line {
+  stroke: rgba(29, 26, 22, .55);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  stroke-dashoffset: 0;
+  opacity: var(--p);
+}
+
+.iso-pulses {
+  opacity: clamp(0, calc((var(--graph-build, 0) - .95) * 30), 1);
+}
+
+.iso-pulse {
+  fill: #6f9f5a;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.iso-pulse.is-fail { fill: #c56748; }
+
+/* A node answers when the packet reaches it: its top face flashes once per loop. */
+.iso-ping {
+  fill: #fffaf0;
+  stroke: none;
+  opacity: 0;
+  pointer-events: none;
+  animation: iso-ping var(--ping-loop, 8s) var(--ping-at, 0s) infinite backwards;
+}
+
+.iso-ping.is-fail { fill: #c56748; }
+
+@keyframes iso-ping {
+  0% { opacity: 0; }
+  4% { opacity: .85; }
+  15% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 680px) {
+  /* The sheet is small on phones: bigger pills, and the edge pills go. */
+  .iso-pill text { font-size: 15px; }
+  /* Edge pills do not fit at phone width; the SVG description lists every connection. */
+  .iso-edge-label { display: none; }
+}

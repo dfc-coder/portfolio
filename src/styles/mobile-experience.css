@@ -5,12 +5,6 @@
     --narrative-rail-x: 8.5%;
   }
 
-  .ref-brand,
-  .ref-index-toggle {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .narrative-header {
     left: 14px !important;
     right: 14px !important;
@@ -22,19 +16,19 @@
   }
 
   .narrative-header__label,
-  .ref-scene--agent .ref-marker {
+  .ref-scene--contact .ref-marker {
     gap: 8px !important;
   }
 
   .narrative-header__label > i,
-  .ref-scene--agent .ref-marker > i {
+  .ref-scene--contact .ref-marker > i {
     width: 30px !important;
     flex-basis: 30px !important;
   }
 
   .narrative-header__label .narrative-signal__label,
-  .ref-scene--agent .ref-marker > span:last-child {
-    font-size: 10px !important;
+  .ref-scene--contact .ref-marker > span:last-child {
+    font-size: 11px !important;
     letter-spacing: .10em !important;
   }
 
@@ -65,7 +59,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     opacity: clamp(0, calc(var(--rail-focus) * 3.6 - 1.872), 1);
-    font-size: 9px !important;
+    font-size: 11px !important;
     letter-spacing: .055em !important;
   }
 
@@ -110,7 +104,7 @@
 
   .trajectory-entry__context dt {
     margin-bottom: 4px !important;
-    font-size: 9px !important;
+    font-size: 11px !important;
   }
 
   .trajectory-entry__context dd {
@@ -137,7 +131,7 @@
 
   .trajectory-entry__focus ul {
     gap: 6px 8px !important;
-    font-size: 9px !important;
+    font-size: 11px !important;
   }
 
   .trajectory-counter {
@@ -186,20 +180,21 @@
   .systems-graph {
     left: 0 !important;
     top: 4% !important;
-    width: 100% !important;
+    width: 90% !important;
     height: 92% !important;
   }
 
   .systems-graph__node text {
-    font-size: 1.82px !important;
+    font-size: 2px !important;
   }
 
   .systems-graph__node-label {
-    font-size: 2.18px !important;
+    font-size: 2.4px !important;
   }
 
+  /* Edge labels collide with node labels at phone width; the SVG description lists every connection. */
   .systems-graph__edge-label {
-    font-size: 7px !important;
+    display: none !important;
   }
 
   .systems-project__detail,
@@ -237,12 +232,8 @@
   }
 
   .systems-project__implementation li {
-    font-size: 9px !important;
+    font-size: 11px !important;
     line-height: 1.15 !important;
-  }
-
-  .systems-project__implementation li:nth-child(n + 6) {
-    display: none !important;
   }
 
   /* 04 / Gallery: fewer dominant images at once, larger touchable artwork. */
@@ -308,55 +299,21 @@
     font-size: clamp(1.9rem, 7.4vw, 3rem) !important;
   }
 
-  /* Chapter bridges: slightly tighter typography and less overlap with Agent. */
+  /* Chapter bridges: slightly tighter typography and less overlap with Contact. */
   .ref-scene--chapter {
     padding-left: 10vw !important;
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter,
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter,
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > p,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter > p {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter > p {
     width: 82vw !important;
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > p,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter > p {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter > p {
     font-size: clamp(1.9rem, 7.35vw, 3rem) !important;
     line-height: 1.02 !important;
-  }
-
-  /* 05 / Agent: make the orb atmospheric instead of layout-dominant. */
-  .agent-os {
-    gap: 8px !important;
-    padding: 48px 14px 12px !important;
-  }
-
-  .agent-presence {
-    inset: 48px 0 126px !important;
-  }
-
-  .agent-core {
-    width: min(64vw, 320px) !important;
-    opacity: .30 !important;
-  }
-
-  .agent-lane {
-    min-height: 150px !important;
-    max-height: 44vh !important;
-    padding-top: 10px !important;
-  }
-
-  .agent-msg {
-    max-width: 100% !important;
-  }
-
-  .agent-ask {
-    min-height: 50px !important;
-  }
-
-  .agent-ask button {
-    width: 44px !important;
-    height: 44px !important;
   }
 }

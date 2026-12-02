@@ -1,3 +1,4 @@
+/* Support text (note, evidence, stack) only drifts a few pixels: the fixed labels above it must never be crossed. */
 export type MotionState = {
   title: number;
   graph: number;
@@ -16,7 +17,6 @@ export const SYSTEMS_TIMING = {
   axisReveal: [0.40, 0.62] as const,
   headerReveal: [0.44, 0.66] as const,
   contentReveal: [0.58, 0.86] as const,
-  initialGraphBuild: [0.66, 1.02] as const,
   tailOut: [-0.38, -0.02] as const,
   galleryHandoff: [0.02, 0.30] as const,
 } as const;
@@ -29,7 +29,6 @@ export const MOBILE_SYSTEMS_TIMING = {
   axisReveal: [0.32, 0.50] as const,
   headerReveal: [0.34, 0.52] as const,
   contentReveal: [0.40, 0.66] as const,
-  initialGraphBuild: [0.50, 0.82] as const,
   tailOut: [-0.32, -0.02] as const,
   galleryHandoff: [0.00, 0.22] as const,
 } as const;
@@ -83,7 +82,7 @@ export const motionForOffset = (
         graph: 1 - range(t, 0.24, 0.70),
         support: 1 - range(t, 0.24, 0.72),
         titleY: -18 * range(t, 0.06, 0.82),
-        supportY: -7 * range(t, 0.10, 0.86),
+        supportY: -1.6 * range(t, 0.10, 0.86),
         graphX: -4 * range(t, 0.12, 0.90),
         build: 1,
       };
@@ -95,7 +94,7 @@ export const motionForOffset = (
       graph: range(t, 0.44, 0.82),
       support: range(t, 0.42, 0.84),
       titleY: 18 * (1 - range(t, 0.24, 0.82)),
-      supportY: 7 * (1 - range(t, 0.30, 0.86)),
+      supportY: 1.6 * (1 - range(t, 0.30, 0.86)),
       graphX: 7 * (1 - range(t, 0.12, 0.90)),
       build: range(t, 0.08, 0.90),
     };
@@ -109,7 +108,7 @@ export const motionForOffset = (
       graph: 1 - range(t, 0.24, 0.60),
       support: 1 - range(t, 0.24, 0.66),
       titleY: -32 * range(t, 0.05, 0.82),
-      supportY: -11 * range(t, 0.08, 0.86),
+      supportY: -2.4 * range(t, 0.08, 0.86),
       // Graph exits to the left, opposite to its incoming direction.
       graphX: -5.5 * range(t, 0.10, 0.92),
       build: 1,
@@ -123,7 +122,7 @@ export const motionForOffset = (
     graph: range(t, 0.60, 0.88),
     support: range(t, 0.56, 0.94),
     titleY: 32 * (1 - range(t, 0.26, 0.90)),
-    supportY: 11 * (1 - range(t, 0.34, 0.94)),
+    supportY: 2.4 * (1 - range(t, 0.34, 0.94)),
     // Architecture enters clearly from the right instead of shadowing the
     // title's vertical travel. The longer range avoids a lateral snap.
     graphX: 10.5 * (1 - range(t, 0.10, 0.94)),
@@ -177,11 +176,6 @@ export const chapterState = (
       systemsDelta,
       timing.contentReveal[0],
       timing.contentReveal[1],
-    ),
-    initialGraphBuild: range(
-      systemsDelta,
-      timing.initialGraphBuild[0],
-      timing.initialGraphBuild[1],
     ),
     tailOut: range(
       galleryDelta,

@@ -160,10 +160,10 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 .trajectory-axis > i {
   display: block;
   width: 1px;
-  height: calc(var(--trajectory-timeline-progress, 0) * 100%);
-  min-height: 1px;
+  height: 100%;
   background: linear-gradient(to bottom, rgba(238, 234, 226, .62), rgba(197, 103, 72, .54));
-  transition: height .08s linear;
+  transform: scaleY(var(--trajectory-timeline-progress, 0));
+  transform-origin: top center;
 }
 
 .trajectory-years {
@@ -208,8 +208,8 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(6px + var(--year-focus) * 3px);
-  height: calc(6px + var(--year-focus) * 3px);
+  width: 9px;
+  height: 9px;
   border: 1px solid rgba(238, 234, 226, calc(.18 + var(--year-focus) * .62));
   border-radius: 50%;
   background: #090908;
@@ -240,9 +240,10 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   position: absolute;
   left: 9px;
   top: 0;
-  width: calc(18px + var(--year-focus) * 54px);
+  width: 72px;
   height: 1px;
   background: rgba(238, 234, 226, calc(.04 + var(--year-focus) * .30));
+  transform: scaleX(calc(.25 + var(--year-focus) * .75));
   transform-origin: left center;
 }
 
@@ -256,14 +257,16 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   inset: 0;
 }
 
+/* The horizontal drift is the only value left in CSS. Registered as non-inheriting so a change
+   restyles this one element, not the whole subtree. Everything else is written inline by
+   trajectory.ts as translate/opacity on the five layers (compositor-only, no repaint). */
+@property --entry-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0vw;
+}
+
 .trajectory-entry {
-  --entry-focus: 0;
-  --entry-x: 0vw;
-  --role-y: 0vh;
-  --eyebrow-y: 0vh;
-  --context-y: 0vh;
-  --summary-y: 0vh;
-  --tags-y: 0vh;
   position: absolute;
   left: 29%;
   right: 7vw;
@@ -281,28 +284,26 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   will-change: translate, opacity;
 }
 
+/* Layers fade as a whole (opacity), so their text colours are fixed at the fully focused value. */
 .trajectory-entry__eyebrow {
-  translate: 0 var(--eyebrow-y);
   margin-bottom: 16px;
   display: grid;
   width: max-content;
   grid-template-columns: auto minmax(28px, 58px) auto;
   align-items: center;
   gap: 9px;
-  color: rgba(238, 234, 226, calc(.24 + var(--entry-focus) * .48));
+  color: rgba(238, 234, 226, .72);
   font: 500 var(--t-meta)/1 var(--font-info);
   letter-spacing: .10em;
 }
 
 .trajectory-entry__eyebrow span {
-  color: rgba(197, 103, 72, calc(.38 + var(--entry-focus) * .62));
+  color: var(--color-accent);
 }
 
 .trajectory-entry__eyebrow i {
   height: 1px;
-  background: rgba(238, 234, 226, calc(.10 + var(--entry-focus) * .38));
-  transform: scaleX(calc(.18 + var(--entry-focus) * .82));
-  transform-origin: left center;
+  background: rgba(238, 234, 226, .48);
 }
 
 .trajectory-entry__eyebrow time {
@@ -314,8 +315,7 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 .trajectory-entry h3 {
   max-width: min(62vw, 820px);
   margin: 0;
-  translate: 0 var(--role-y);
-  color: rgba(238, 234, 226, calc(.10 + var(--entry-focus) * .90));
+  color: var(--color-paper);
   font-family: var(--font-title);
   font-size: var(--t-role);
   font-weight: var(--w-bold);
@@ -326,7 +326,6 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 }
 
 .trajectory-entry__context {
-  translate: 0 var(--context-y);
   margin: 24px 0 0;
   width: min(560px, 48vw);
   display: grid;
@@ -337,7 +336,7 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 .trajectory-entry__context > div {
   position: relative;
   padding-bottom: 9px;
-  border-bottom: 1px solid rgba(238, 234, 226, calc(.05 + var(--entry-focus) * .13));
+  border-bottom: 1px solid rgba(238, 234, 226, .18);
 }
 
 .trajectory-entry__context > div::after {
@@ -348,8 +347,6 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   width: 42%;
   height: 1px;
   background: rgba(238, 234, 226, .42);
-  transform: scaleX(var(--entry-focus));
-  transform-origin: left center;
 }
 
 .trajectory-entry__context dt,
@@ -360,20 +357,19 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 
 .trajectory-entry__context dt {
   margin-bottom: 6px;
-  color: rgba(238, 234, 226, calc(.30 + var(--entry-focus) * .35));
+  color: rgba(238, 234, 226, .65);
   font: 500 var(--t-label)/1 var(--font-info);
   letter-spacing: var(--track-label);
 }
 
 .trajectory-entry__context dd {
-  color: rgba(238, 234, 226, calc(.32 + var(--entry-focus) * .54));
+  color: rgba(238, 234, 226, .86);
   font-size: clamp(.86rem, .98vw, 1.04rem);
   font-weight: 500;
   letter-spacing: -.01em;
 }
 
 .trajectory-entry__statement {
-  translate: 0 var(--summary-y);
   margin-top: 22px;
   width: min(590px, 50vw);
   display: grid;
@@ -384,21 +380,18 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 .trajectory-entry__statement > i {
   width: 1px;
   min-height: 100%;
-  background: rgba(238, 234, 226, calc(.10 + var(--entry-focus) * .32));
-  transform: scaleY(var(--entry-focus));
-  transform-origin: top center;
+  background: rgba(238, 234, 226, .42);
 }
 
 .trajectory-entry__statement p {
   margin: 0;
-  color: rgba(238, 234, 226, calc(.16 + var(--entry-focus) * .62));
+  color: rgba(238, 234, 226, .78);
   font-size: clamp(.96rem, 1.08vw, 1.12rem);
   line-height: 1.47;
   letter-spacing: -.014em;
 }
 
 .trajectory-entry__focus {
-  translate: 0 var(--tags-y);
   margin-top: 18px;
   display: grid;
   grid-template-columns: 58px 1fr;
@@ -409,7 +402,7 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
 .trajectory-entry__focus > h4 {
   margin: 0;
   padding-top: 2px;
-  color: rgba(238, 234, 226, calc(.28 + var(--entry-focus) * .34));
+  color: rgba(238, 234, 226, .62);
   font: 500 var(--t-label)/1 var(--font-info);
   letter-spacing: var(--track-label);
 }
@@ -421,20 +414,16 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   flex-wrap: wrap;
   gap: 7px 13px;
   list-style: none;
-  color: rgba(238, 234, 226, calc(.22 + var(--entry-focus) * .50));
+  color: rgba(238, 234, 226, .72);
   font: 500 var(--t-meta)/1 var(--font-info);
   letter-spacing: .07em;
   text-transform: uppercase;
 }
 
-.trajectory-entry__focus li {
-  translate: calc((1 - var(--entry-focus)) * (6px + var(--tag-index) * 2px)) 0;
-}
-
 .trajectory-entry__focus li::before {
   content: "—";
   margin-right: 6px;
-  color: rgba(197, 103, 72, calc(.28 + var(--entry-focus) * .66));
+  color: rgba(197, 103, 72, .94);
 }
 
 .trajectory-counter {
@@ -636,7 +625,7 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i
   }
 
   .trajectory-entry__context > div {
-    border-bottom-color: rgba(238, 234, 226, calc(.05 + var(--entry-focus) * .13));
+    border-bottom-color: rgba(238, 234, 226, .18);
   }
 
   .trajectory-entry__context > div::after,

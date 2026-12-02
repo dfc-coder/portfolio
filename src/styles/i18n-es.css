@@ -1,0 +1,20 @@
+/* Spanish runs longer than English: "ENFOQUE" and "DESARROLLADOR" need more room than "FOCUS" and
+   "DEVELOPER". Everything here is scoped to html[lang="es"], so English layout is untouched. */
+@media (min-width: 681px) {
+  html[lang="es"] .trajectory-entry__focus {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  html[lang="es"] .trajectory-entry h3 {
+    max-width: 86vw !important;
+    font-size: clamp(1.9rem, 7.4vw, 3rem) !important;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  html[lang="es"] .trajectory-entry__focus {
+    grid-template-columns: 66px minmax(0, 1fr) !important;
+  }
+}

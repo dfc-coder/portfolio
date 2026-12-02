@@ -13,7 +13,7 @@
 .ref-scene--chapter[data-chapter="career"] { --ch: var(--chapter-career, 0); }
 .ref-scene--chapter[data-chapter="systems"] { --ch: var(--chapter-systems, 0); }
 .ref-scene--chapter[data-chapter="gallery"] { --ch: var(--chapter-gallery, 0); }
-.ref-scene--chapter[data-chapter="agent"] { --ch: var(--chapter-agent, 0); }
+.ref-scene--chapter[data-chapter="contact"] { --ch: var(--chapter-contact, 0); }
 
 .ref-chapter {
   width: min(760px, 66vw);
@@ -92,7 +92,7 @@
    register is shared across 02 / 03 / 04 / 05. */
 .narrative-header,
 .ref-scene--gallery > .ref-marker,
-.ref-scene--agent .ref-marker {
+.ref-scene--contact .ref-marker {
   position: absolute;
   z-index: 35;
   left: var(--shell-gutter, 22px) !important;
@@ -118,7 +118,7 @@
 
 .narrative-header__label,
 .ref-scene--gallery > .ref-marker,
-.ref-scene--agent .ref-marker {
+.ref-scene--contact .ref-marker {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -133,13 +133,13 @@
 
 .narrative-header__label .narrative-signal__index,
 .ref-scene--gallery > .ref-marker > span:first-child,
-.ref-scene--agent .ref-marker > span:first-child {
+.ref-scene--contact .ref-marker > span:first-child {
   color: var(--color-accent) !important;
 }
 
 .narrative-header__label > i,
 .ref-scene--gallery > .ref-marker > i,
-.ref-scene--agent .ref-marker > i {
+.ref-scene--contact .ref-marker > i {
   width: 42px !important;
   height: 1px;
   flex: 0 0 42px;
@@ -149,7 +149,7 @@
 
 .narrative-header__label .narrative-signal__label,
 .ref-scene--gallery > .ref-marker > span:last-child,
-.ref-scene--agent .ref-marker > span:last-child {
+.ref-scene--contact .ref-marker > span:last-child {
   color: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -265,21 +265,21 @@ html.systems-refined-ready
 .ref-scene--gallery {
   opacity: var(--gallery, 0);
   filter: none;
-  transform: translate3d(0, calc(var(--chapter-agent, 0) * -1vh), 0) scale(calc(1 - var(--chapter-agent, 0) * .008));
+  transform: translate3d(0, calc(var(--chapter-contact, 0) * -1vh), 0) scale(calc(1 - var(--chapter-contact, 0) * .008));
 }
 
-.ref-scene--chapter[data-chapter="agent"] {
+.ref-scene--chapter[data-chapter="contact"] {
   background: transparent !important;
 }
 
-.ref-scene--chapter[data-chapter="agent"] .ref-chapter {
+.ref-scene--chapter[data-chapter="contact"] .ref-chapter {
   position: relative;
   z-index: 4;
 }
 
 /* Chapters 04 and 05 share the same ChapterSignal component and bridge layout. */
 .ref-scene--chapter[data-chapter="gallery"] .ref-chapter,
-.ref-scene--chapter[data-chapter="agent"] .ref-chapter {
+.ref-scene--chapter[data-chapter="contact"] .ref-chapter {
   width: min(760px, 66vw);
   max-width: none;
   display: grid;
@@ -289,7 +289,7 @@ html.systems-refined-ready
 }
 
 .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > p,
-.ref-scene--chapter[data-chapter="agent"] .ref-chapter > p {
+.ref-scene--chapter[data-chapter="contact"] .ref-chapter > p {
   width: min(760px, 66vw);
   max-width: 760px;
   margin: 0;
@@ -312,24 +312,24 @@ html.systems-refined-ready
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter {
     width: 76vw;
     row-gap: 18px;
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > .narrative-signal,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter > .narrative-signal {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter > .narrative-signal {
     grid-template-columns: auto 42px auto;
     gap: 8px;
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > .narrative-signal > i,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter > .narrative-signal > i {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter > .narrative-signal > i {
     width: 42px;
   }
 
   .ref-scene--chapter[data-chapter="gallery"] .ref-chapter > p,
-  .ref-scene--chapter[data-chapter="agent"] .ref-chapter > p {
+  .ref-scene--chapter[data-chapter="contact"] .ref-chapter > p {
     width: 76vw;
     font-size: clamp(2rem, 8vw, 3.4rem);
   }

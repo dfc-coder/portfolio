@@ -1,0 +1,35 @@
+/* Fine film grain over the whole page. It is the page's idle motion: a few frames a second, so the
+   dark ground breathes while someone reads. A fixed oversized layer is shifted in steps (a transform,
+   so it never repaints); paused and still under reduced motion. */
+.ref-portfolio::after {
+  content: "";
+  position: fixed;
+  z-index: 900;
+  inset: -160px;
+  pointer-events: none;
+  background: url("/grain.png") 0 0 / 160px 160px;
+  opacity: .075;
+  animation: grain-shift 1.1s steps(1, end) infinite;
+}
+
+@keyframes grain-shift {
+  0%   { transform: translate(0, 0); }
+  12%  { transform: translate(-37px, 21px); }
+  25%  { transform: translate(52px, -44px); }
+  37%  { transform: translate(-21px, -63px); }
+  50%  { transform: translate(64px, 18px); }
+  62%  { transform: translate(-58px, 39px); }
+  75%  { transform: translate(26px, 57px); }
+  87%  { transform: translate(-44px, -12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ref-portfolio::after {
+    animation: none;
+  }
+}
+
+/* The text version is a paper page: no grain on it. */
+.ref-portfolio.is-text-mode::after {
+  display: none;
+}

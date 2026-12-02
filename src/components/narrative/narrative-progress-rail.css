@@ -31,8 +31,10 @@
 .narrative-progress-rail__progress {
   display: block;
   width: 1px;
-  height: calc(var(--rail-progress) * 100%);
-  min-height: 1px;
+  height: 100%;
+  /* Scaled, not resized: progress changes every frame and must not trigger layout. */
+  transform: scaleY(var(--rail-progress));
+  transform-origin: top center;
   background: linear-gradient(
     to bottom,
     rgba(238, 234, 226, .62),
@@ -210,9 +212,22 @@
     text-overflow: ellipsis;
     opacity: clamp(0, calc(var(--rail-focus) * 4 - 3), 1) !important;
     transform: translateX(-50%) !important;
-    font-size: 8px !important;
+    font-size: 11px !important;
     line-height: 1 !important;
     letter-spacing: .055em !important;
+  }
+
+  .narrative-progress-rail__item:first-child > b {
+    left: 0 !important;
+    text-align: left;
+    transform: none !important;
+  }
+
+  .narrative-progress-rail__item:last-child > b {
+    left: auto !important;
+    right: 0 !important;
+    text-align: right;
+    transform: none !important;
   }
 
   .narrative-progress-rail__item > b::before,

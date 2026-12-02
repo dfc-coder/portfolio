@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
+import { readSource } from "./helpers/read-source.mjs";
 import ts from "typescript";
 
 const root = process.cwd();
-const read = (path) => readFile(resolve(root, path), "utf8");
+const read = readSource;
 
 const loadTsModule = async (relativePath) => {
   const source = await read(relativePath);
@@ -104,19 +105,18 @@ test("BDD: two architecture graphs never become simultaneous protagonists", () =
   }
 });
 
-test("BDD: project 00 graph visibly builds", () => {
-  const chapterSystemsNode = 5;
-  const chapterGalleryNode = 11;
-  const [start, end] = motion.SYSTEMS_TIMING.initialGraphBuild;
-  const mid = (start + end) / 2;
-
-  const before = motion.chapterState(chapterSystemsNode + start, chapterSystemsNode, chapterGalleryNode).initialGraphBuild;
-  const during = motion.chapterState(chapterSystemsNode + mid, chapterSystemsNode, chapterGalleryNode).initialGraphBuild;
-  const after = motion.chapterState(chapterSystemsNode + end, chapterSystemsNode, chapterGalleryNode).initialGraphBuild;
-
-  assert.ok(before <= 0.01);
-  assert.ok(during > 0.35 && during < 0.65);
-  assert.ok(after >= 0.99);
+test("BDD: every diagram, the first included, is built when it rests and assembles only while arriving", () => {
+  for (const compact of [false, true]) {
+    assert.equal(motion.motionForOffset(0, compact).build, 1, "a project at rest is fully built");
+    // Arriving projects build while their graph is still fading in; once it is fully visible it is
+    // almost complete, so nothing visibly assembles in place.
+    for (let step = 0; step <= 100; step += 1) {
+      const arriving = motion.motionForOffset(1 - step / 100, compact);
+      if (arriving.graph >= 0.95) assert.ok(arriving.build >= 0.93, `compact=${compact} step=${step}`);
+    }
+  }
+  // Project 00 is no longer gated separately from the rest.
+  assert.equal(motion.SYSTEMS_TIMING.initialGraphBuild, undefined);
 });
 
 test("SDD: all five Systems expose distinct architecture signatures", () => {
@@ -157,10 +157,10 @@ test("TDD: Systems template chrome is persistent and project content stays seman
   assert.match(chrome, /systems-static-chrome__detail[\s\S]*SYSTEM NOTE/);
   assert.match(chrome, /systems-static-chrome__evidence[\s\S]*EVIDENCE/);
   assert.match(chrome, /systems-static-chrome__implementation[\s\S]*IMPLEMENTATION/);
-  assert.match(scene, /<h4 class="sr-only">System architecture<\/h4>/);
-  assert.match(scene, /<h4 class="sr-only">System note<\/h4>/);
-  assert.match(scene, /<h4 class="sr-only">Evidence<\/h4>/);
-  assert.match(scene, /<h4 class="sr-only">Implementation<\/h4>/);
+  assert.match(scene, /<h4 class="sr-only">SYSTEM ARCHITECTURE<\/h4>/);
+  assert.match(scene, /<h4 class="sr-only">SYSTEM NOTE<\/h4>/);
+  assert.match(scene, /<h4 class="sr-only">EVIDENCE<\/h4>/);
+  assert.match(scene, /<h4 class="sr-only">IMPLEMENTATION<\/h4>/);
   assert.match(systems, /\.systems-static-chrome\s*\{/);
   assert.match(systems, /--systems-tail-out/);
 });
@@ -192,23 +192,22 @@ test("TDD: global atmosphere and pointer response are WebGL-owned", async () => 
 test("TDD: WebGL renderer adapts work to scene and interaction", async () => {
   const graphics = await read("src/graphics/stageGraphics.ts");
 
-  assert.match(graphics, /if \(this\.transitionActive \|\| this\.scene === "agent"\) return 60/);
+  assert.match(graphics, /if \(this\.transitionActive\) return 60/);
   assert.match(graphics, /return 24/);
   assert.match(graphics, /pointerHotUntil/);
   assert.match(graphics, /document\.hidden/);
   assert.match(graphics, /setPixelRatio\(Math\.min\(window\.devicePixelRatio \|\| 1, dprCap\)\)/);
 });
 
-test("TDD: menu transition is isolated WebGL driven by shared GSAP", async () => {
+test("TDD: menu transition is a DOM plate driven by shared GSAP", async () => {
   const graphics = await read("src/graphics/stageGraphics.ts");
   const transition = await read("src/experiences/section-transition.ts");
   const continuityCss = await read("src/experiences/continuity.css");
 
   assert.equal((graphics.match(/new THREE\.WebGLRenderer/g) ?? []).length, 1);
-  assert.match(transition, /document\.createElement\("canvas"\)/);
-  assert.match(transition, /document\.body\.append\(canvas\)/);
-  assert.match(transition, /getContext\("webgl"/);
-  assert.match(transition, /gsap\.timeline/);
+  assert.match(transition, /document\.body\.append\(overlay\)/);
+  assert.doesNotMatch(transition, /getContext|WebGL/);
+  assert.match(transition, /gsap\s*\.timeline/);
   assert.doesNotMatch(transition, /setStageTransition|requestAnimationFrame/);
   assert.match(continuityCss, /\.ref-navigation-transition\.is-active/);
 });
@@ -219,17 +218,18 @@ test("TDD: section titles share a register without removing runtime headers", as
   const systemsScene = await read("src/components/narrative/SystemsScene.vue");
 
   assert.match(bridges, /Persistent section chrome/);
-  assert.match(bridges, /\.narrative-header,[\s\S]*\.ref-scene--gallery > \.ref-marker,[\s\S]*\.ref-scene--agent \.ref-marker/);
+  assert.match(bridges, /\.narrative-header,[\s\S]*\.ref-scene--gallery > \.ref-marker,[\s\S]*\.ref-scene--contact \.ref-marker/);
   assert.match(bridges, /left:\s*var\(--shell-gutter,\s*22px\)\s*!important/);
   assert.match(bridges, /top:\s*22px\s*!important/);
   assert.match(trajectoryScene, /<NarrativeHeader[\s\S]*class="trajectory-header"/);
   assert.match(systemsScene, /<NarrativeHeader[\s\S]*class="systems-header"/);
 });
 
-test("TDD: main mounts canonical experience modules only", async () => {
+test("TDD: main restores the portfolio scene and motion modules", async () => {
   const main = await read("src/main.ts");
   assert.match(main, /mountStageGraphics/);
-  assert.match(main, /experiences\/systems/);
-  assert.match(main, /experiences\/continuity/);
-  assert.doesNotMatch(main, /systems-motion\.css|-v\d|hotfix|integration-fix|cinematic-tuning/);
+  assert.match(main, /mountScrollSyncController/);
+  assert.match(main, /mountSystemsExperience/);
+  assert.match(main, /mountGalleryGel/);
+  assert.match(main, /mountGalleryTransition/);
 });

@@ -14,7 +14,7 @@ const MOBILE_ENTRY_START_OFFSET = -1.04;
 const MOBILE_ENTRY_END_OFFSET = -0.06;
 
 // The outgoing archive needs materially more scroll distance than the incoming
-// handoff. Mobile starts the exit slightly earlier so the Agent chapter never
+// handoff. Mobile starts the exit slightly earlier so the Contact chapter never
 // competes with a dense wall of artwork.
 const EXIT_START_OFFSET = 0.48;
 const EXIT_END_OFFSET = 1.30;

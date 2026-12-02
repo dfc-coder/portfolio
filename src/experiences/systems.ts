@@ -245,7 +245,6 @@ export const mountSystemsExperience = () => {
 
       const isLast = index === projectCount - 1;
       const tail = isLast ? latestChapterState.tailOut : 0;
-      const firstProjectBuild = index === 0 ? latestChapterState.initialGraphBuild : 1;
 
       const titlePresence = titleMotion.title * (1 - tail);
       const graphPresence = graphMotion.graph * (1 - tail * 0.82);
@@ -258,7 +257,7 @@ export const mountSystemsExperience = () => {
         evidencePresence,
         implementationPresence,
       );
-      const graphBuild = Math.min(buildMotion.build, firstProjectBuild);
+      const graphBuild = buildMotion.build;
       const extraTailY = isLast ? (compact ? -20 : -30) * tail : 0;
       const graphY =
         clamp(graphOffset, -1, 1) * (compact ? 1.35 : 2.15) -
@@ -276,6 +275,12 @@ export const mountSystemsExperience = () => {
 
       element.style.visibility =
         visibleDistance < 1.15 || (isLast && tail < 1) ? "visible" : "hidden";
+
+      // Only the project in front takes focus, hover and the idle signal pulse; the others are
+      // fading out or in, so keyboard focus must not land on links the visitor cannot see.
+      const isActive = Math.abs(titleOffset) < 0.5 && latestChapterState.contentReveal > 0.5;
+      if (element.inert === isActive) element.inert = !isActive;
+      if ((element.dataset.active === "1") !== isActive) element.dataset.active = isActive ? "1" : "0";
       element.style.setProperty("--title-presence", titlePresence.toFixed(5));
       element.style.setProperty("--graph-presence", graphPresence.toFixed(5));
       element.style.setProperty("--support-presence", supportPresence.toFixed(5));
@@ -359,6 +364,14 @@ export const mountSystemsExperience = () => {
     driveVelocity = damp(driveVelocity, rawVelocity, 18, inputDt);
     targetProjectPosition = nextPosition;
     inputLastTime = now;
+
+    // A menu jump lands under the covering plate: teleport, don't sweep every project.
+    if (document.documentElement.classList.contains("is-section-covering")) {
+      driveVelocity = 0;
+      PARALLAX_LAYERS.forEach((layer) => {
+        layerStates[layer] = { value: nextPosition, velocity: 0 };
+      });
+    }
 
     stage.dataset.systemsRefined =
       node > chapterSystemsNode - 0.36 && node < chapterGalleryNode + 0.34

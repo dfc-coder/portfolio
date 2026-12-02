@@ -3,135 +3,226 @@
   position: fixed;
   z-index: 4000;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  display: block;
-  opacity: 0;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
   touch-action: none;
 }
 
 .ref-navigation-transition.is-active {
-  opacity: 1;
   visibility: visible;
+}
+
+/* Input is blocked only until the new section is committed; the reveal lets clicks and wheel through. */
+html.is-section-covering .ref-navigation-transition {
   pointer-events: auto;
+}
+
+/* Cream plate with the faint isometric grid of the system diagrams. */
+.ref-nav-plate {
+  --nav-gutter: var(--shell-gutter, clamp(24px, 3vw, 56px));
+  position: absolute;
+  inset: 0;
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  background-image:
+    repeating-linear-gradient(30deg, transparent 0 47px, rgba(9, 9, 8, .055) 47px 48px),
+    repeating-linear-gradient(-30deg, transparent 0 47px, rgba(9, 9, 8, .055) 47px 48px);
+  will-change: transform;
+}
+
+/* Terracotta rule on the leading edge: bottom going forward, top going back. */
+.ref-nav-plate::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--color-accent);
+}
+
+.ref-navigation-transition[data-direction="1"] .ref-nav-plate::after { top: 0; }
+.ref-navigation-transition[data-direction="-1"] .ref-nav-plate::after { bottom: 0; }
+
+.ref-nav-plate__index {
+  position: absolute;
+  top: calc(var(--nav-gutter) + 8px);
+  left: var(--nav-gutter);
+  font-family: var(--font-info);
+  font-size: var(--t-meta);
+  font-weight: var(--w-medium);
+  letter-spacing: var(--track-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+.ref-nav-plate__title {
+  position: absolute;
+  left: var(--nav-gutter);
+  right: var(--nav-gutter);
+  bottom: var(--nav-gutter);
+  overflow: hidden;
+  padding-bottom: .16em;
+  font-family: var(--font-title);
+  font-size: clamp(2.8rem, 10.5vw, 11rem);
+  font-weight: var(--w-black);
+  letter-spacing: var(--track-display);
+  line-height: 1;
+}
+
+.ref-nav-plate__title > span {
+  display: block;
+  will-change: transform;
 }
 
 html.is-section-transitioning {
   overscroll-behavior: none;
 }
 
-html.is-section-transitioning .ref-cursor,
-html.is-section-transitioning .ref-cursor-ring {
-  opacity: 0 !important;
-}
-
-.ref-portfolio.has-cursor,
-.ref-portfolio.has-cursor * {
+/*
+ * Custom cursor (cursor.ts). The OS pointer is hidden only while .has-custom-cursor is set,
+ * i.e. after the custom one is on screen, and never inside the text version.
+ */
+html.has-custom-cursor :not(.is-text-mode, .is-text-mode *) {
   cursor: none !important;
 }
 
-.ref-cursor,
-.ref-cursor-ring {
+/*
+ * Arrow pointer: paper fill with an ink outline reads on dark and light backdrops alike
+ * (>= 3:1 for non-text UI, WCAG 1.4.11); over anything clickable it becomes a pointing glove.
+ * The tip is the hotspot, so the transform origin is the tip. No blend modes.
+ * Scale, tilt, colour and opacity are driven by Motion springs.
+ */
+.ref-cursor {
   position: fixed;
-  z-index: 2000;
+  z-index: 5000;
   left: 0;
   top: 0;
-  pointer-events: none;
+  width: 25px;
+  height: 35px;
   opacity: 0;
-  border-radius: 50%;
-}
-
-.ref-cursor.is-on,
-.ref-cursor-ring.is-on {
-  opacity: 1;
-}
-
-.ref-cursor {
-  width: 0;
-  height: 0;
-  transition: opacity .25s linear;
-}
-
-.ref-cursor::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-radius: inherit;
-  background: #fff;
-  color: #fff;
-  mix-blend-mode: difference;
-  transform: translate(-50%, -50%);
-  transition:
-    width .28s cubic-bezier(.2, .8, .2, 1),
-    height .28s cubic-bezier(.2, .8, .2, 1),
-    border-radius .28s cubic-bezier(.2, .8, .2, 1);
-}
-
-.ref-cursor[data-state="hover"]::after {
-  width: 10px;
-  height: 10px;
-}
-
-.ref-cursor[data-state="press"]::after {
-  width: 5px;
-  height: 5px;
-}
-
-.ref-cursor[data-state="text"]::after {
-  width: 2px;
-  height: 16px;
-  border-radius: 1px;
-}
-
-.ref-cursor-ring {
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  border: 1px solid rgba(238, 234, 226, .55);
-  mix-blend-mode: difference;
+  pointer-events: none;
+  /* The path's tip sits 1.25px in from the box corner (viewBox 1,1 at 1.25x). */
+  translate: -1.25px -1.25px;
+  transform-origin: 1.25px 1.25px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35));
   will-change: transform;
-  transition:
-    transform .075s linear,
-    opacity .25s linear,
-    width .3s cubic-bezier(.2, .8, .2, 1),
-    height .3s cubic-bezier(.2, .8, .2, 1),
-    margin .3s cubic-bezier(.2, .8, .2, 1),
-    border-color .3s linear,
-    background-color .3s linear;
 }
 
-.ref-cursor-ring[data-state="hover"] {
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
-  border-color: rgba(255, 255, 255, .88);
-  background: rgba(255, 255, 255, .04);
+.ref-cursor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.ref-cursor-ring[data-state="press"] {
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  border-color: rgba(255, 255, 255, .88);
+.ref-cursor__arrow,
+.ref-cursor__glove {
+  position: absolute;
+  display: block;
 }
 
-.ref-cursor-ring[data-state="text"] {
-  width: 22px;
-  height: 26px;
-  margin: -13px 0 0 -11px;
-  border-radius: 4px;
-  border-color: rgba(238, 234, 226, .4);
+.ref-cursor__arrow {
+  left: 0;
+  top: 0;
+  width: 25px;
+  height: 35px;
+  transform-origin: 1.25px 1.25px;
+}
+
+/* Glove viewBox 30x36 at 1.4x; its index fingertip (11, 1.5) is moved onto the arrow's tip (1.25, 1.25). */
+.ref-cursor__glove {
+  left: -14.15px;
+  top: -.85px;
+  width: 42px;
+  height: 50.4px;
+  opacity: 0;
+  transform: scale(.6);
+  transform-origin: 15.4px 2.1px;
+}
+
+.ref-cursor__arrow path {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+/* White glove, ink outline, accent cuff: the accent stays the highlight. */
+.ref-cursor__glove .body,
+.ref-cursor__glove .cuff {
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.ref-cursor__glove .body {
+  fill: var(--color-paper);
+}
+
+.ref-cursor__glove .cuff {
+  fill: var(--color-accent);
+}
+
+.ref-cursor__glove .grooves {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* Text chip: says what a click does (or names the artwork). Paper fill and ink outline like the glove. */
+.ref-cursor-chip {
+  position: fixed;
+  z-index: 4999;
+  left: 0;
+  top: 0;
+  padding: 7px 12px 6px;
+  border: 1.6px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 600 12px/1 var(--font-info);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+  will-change: transform;
+}
+
+/* Highlight that wraps the dock bubble under the pointer; sits under the arrow. */
+.ref-cursor-pill {
+  position: fixed;
+  z-index: 4999;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 2px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent),
+    0 8px 22px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width, height;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ref-navigation-transition,
   .ref-cursor,
-  .ref-cursor-ring {
+  .ref-cursor-pill,
+  .ref-cursor-chip {
+    display: none;
+  }
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .ref-cursor,
+  .ref-cursor-pill,
+  .ref-cursor-chip {
     display: none;
   }
 }

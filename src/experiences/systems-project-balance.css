@@ -1,20 +1,9 @@
-/* PocketTrace and Xarlatan have compact one-line identities. Keep the global
-   Systems grid unchanged and bottom-align only these compact identity blocks
-   with the visual baseline established by the existing multiline projects. */
+/* Every system's identity block starts at the same height (see .systems-project__identity).
+   PocketTrace only gets a smaller title so its long single word clears the diagram. */
 @media (min-width: 761px) {
-  .systems-project[data-project="05"] .systems-project__identity,
-  .systems-project[data-project="06"] .systems-project__identity {
-    top: 38.5%;
-  }
-
   .systems-project[data-project="05"] h3 {
-    font-size: clamp(3.35rem, 4.85vw, 5.9rem);
+    font-size: clamp(3.1rem, 4.5vw, 5.5rem);
     letter-spacing: -.058em;
-  }
-
-  .systems-project[data-project="05"] .systems-project__premise,
-  .systems-project[data-project="06"] .systems-project__premise {
-    margin-top: 17px;
   }
 
   /* Use the complete architecture field for the two new graphs instead of
@@ -24,5 +13,28 @@
   .systems-project[data-project="06"] .systems-graph {
     left: 0;
     width: 100%;
+  }
+}
+
+/* Type as image: each system's number, huge and outlined in the wide cut, fills the gap between the
+   premise and the note and rests on the note's hairline. */
+.systems-project__numeral {
+  position: absolute;
+  left: -.04em;
+  bottom: calc(100% + 1vh);
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(5rem, 11.5vh, 10rem);
+  line-height: .8;
+  letter-spacing: -.05em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(238, 234, 226, .24);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-width: 760px) {
+  .systems-project__numeral {
+    display: none;
   }
 }

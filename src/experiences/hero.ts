@@ -121,8 +121,10 @@ export const mountHeroExperience = () => {
     transformOrigin: "top center",
     willChange: "transform",
   });
+  // The thesis is the page's largest text: it stays visible under the opening curtain (LCP) and only
+  // slides into place, instead of waiting at opacity 0 for its turn.
   gsap.set(thesisCopy, {
-    opacity: 0,
+    opacity: 1,
     x: -12,
     willChange: "transform, opacity",
   });
@@ -188,7 +190,7 @@ export const mountHeroExperience = () => {
       },
       "name",
     )
-    .addLabel("thesis", "name+=0.60")
+    .addLabel("thesis", "name+=0.34")
     .to(thesisAccent, { scaleY: 1, duration: 0.16, ease: STRUCTURAL_EASE }, "thesis")
     .to(
       thesisCopy,

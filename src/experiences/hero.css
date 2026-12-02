@@ -4,7 +4,8 @@
    ========================================================================== */
 
 .ref-scene--hero {
-  overflow: hidden;
+  /* Clips like overflow:hidden, but lets the atmosphere reach up under the dock (scene starts 70px down). */
+  clip-path: inset(-70px 0 0 0);
   background: #090908;
 }
 
@@ -159,7 +160,7 @@ html.creative-hero-pending .ref-header {
   content: "";
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: -70px 0 0;
   pointer-events: none;
   background:
     radial-gradient(circle at 72% 34%, rgba(238, 234, 226, .055), transparent 30%),

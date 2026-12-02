@@ -1,0 +1,148 @@
+/* 05 / Contact — closing scene. Reuses shell tokens; the scene owner is scroll.css. */
+.ref-scene--contact {
+  padding: 0;
+}
+
+.contact-scene {
+  position: relative;
+  height: 100%;
+  display: grid;
+  align-items: center;
+  color: var(--color-paper);
+  font-family: var(--font-info);
+}
+
+.contact-scene__body {
+  width: min(1040px, 100%);
+  padding: 40px var(--shell-gutter) 0;
+  box-sizing: border-box;
+  display: grid;
+  gap: clamp(18px, 3vh, 30px);
+}
+
+.contact-scene__statement {
+  max-width: 14ch;
+  margin: 0;
+  font: var(--w-black) var(--t-beat)/1 var(--font-title);
+  letter-spacing: var(--track-tight);
+}
+
+.contact-scene__statement em {
+  display: block;
+  color: var(--color-accent);
+  font: 400 1em/1.02 var(--font-highlight);
+  letter-spacing: var(--track-snug);
+}
+
+.contact-scene__lede {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-warm);
+  font-size: 1.0625rem;
+  line-height: var(--lead-normal);
+}
+
+.contact-scene__list {
+  margin: clamp(4px, 1.5vh, 16px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-light);
+}
+
+.contact-scene__list li {
+  display: grid;
+  grid-template-columns: minmax(96px, 168px) 1fr;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-light);
+}
+
+.contact-scene__list li > span {
+  color: var(--color-muted);
+  font: 500 12px/1 var(--font-info);
+  letter-spacing: var(--track-label);
+}
+
+.contact-scene__list p {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.contact-scene__list a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--color-paper);
+  font-size: 1.125rem;
+  /* The underline is drawn on hover (left to right) and the arrow travels: motion, not a colour swap. */
+  background: linear-gradient(var(--color-accent), var(--color-accent)) 0 calc(50% + .72em) / 0% 2px no-repeat;
+  transition: background-size .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.contact-scene__list a i {
+  display: inline-block;
+  font-style: normal;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), color var(--motion-fast) ease;
+}
+
+.contact-scene__list a.contact-scene__primary {
+  font: var(--w-bold) clamp(1.35rem, 2.6vw, 2.4rem)/1.1 var(--font-title);
+  letter-spacing: var(--track-snug);
+  /* An address must stay on one line; it only breaks where it cannot fit (phones, below). */
+  white-space: nowrap;
+}
+
+.contact-scene__list a:hover {
+  background-size: 100% 2px;
+}
+
+.contact-scene__list a:hover i {
+  color: var(--color-accent);
+  transform: translate(5px, -5px);
+}
+
+.contact-scene__list a:active {
+  opacity: .72;
+}
+
+.contact-scene__list a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@media (max-width: 680px) {
+  .contact-scene__body {
+    padding-top: 36px;
+    gap: 14px;
+  }
+
+  .contact-scene__statement {
+    font-size: clamp(2rem, 9.4vw, 2.9rem);
+  }
+
+  .contact-scene__list li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 8px 0;
+  }
+
+  .contact-scene__list a,
+  .contact-scene__list p {
+    font-size: 1rem;
+  }
+
+  .contact-scene__list a.contact-scene__primary {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-scene__list a,
+  .contact-scene__list a i {
+    transition: none;
+  }
+}

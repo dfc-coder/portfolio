@@ -1,3 +1,5 @@
+import { gsap } from "../motion/gsap";
+
 export type GalleryItem = {
   src: string;
   title: string;
@@ -18,6 +20,15 @@ export const galleryImageUrl = (src: string, width: number, quality = 80) => {
   });
 
   return `/.netlify/images?${params.toString()}`;
+};
+
+// If the image CDN does not answer (or does not exist, as in a local preview), show the original file.
+export const showOriginalOnError = (event: Event, src: string) => {
+  const image = event.target as HTMLImageElement;
+  if (image.dataset.original === "1") return;
+  image.dataset.original = "1";
+  image.removeAttribute("srcset");
+  image.src = src;
 };
 
 export const galleryImageSrcSet = (
@@ -92,12 +103,12 @@ export const galleryItems: GalleryItem[] = [
     alt: "Series of chairs sharing a common structural language with colour variations.",
   },
   {
-    src: "/studio/kempu.png",
-    title: "Kempu",
+    src: "/studio/kempo.png",
+    title: "Kempo",
     type: "Brand / Art Direction",
     description:
       "Brand direction study combining campaign imagery, typography and a controlled graphic system into a single visual language.",
-    alt: "Kempu brand composition combining campaign imagery and typography.",
+    alt: "Kempo brand composition combining campaign imagery and typography.",
   },
   {
     src: "/studio/magnolias.png",
@@ -134,12 +145,66 @@ export const mountGalleryGel = () => {
 
   gallery.classList.add("ref-gallery-gel-ready");
 
+  const svgNs = "http://www.w3.org/2000/svg";
+  const inkSvg = document.createElementNS(svgNs, "svg");
+  inkSvg.setAttribute("aria-hidden", "true");
+  inkSvg.setAttribute("width", "0");
+  inkSvg.setAttribute("height", "0");
+  inkSvg.style.position = "absolute";
+  inkSvg.style.pointerEvents = "none";
+  inkSvg.innerHTML = `<defs>
+    <filter id="ref-gallery-ink" x="-18%" y="-18%" width="136%" height="136%">
+      <feTurbulence id="ref-gallery-ink-noise" type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="8" result="ink-noise" />
+      <feDisplacementMap id="ref-gallery-ink-displacement" in="SourceGraphic" in2="ink-noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>`;
+  gallery.append(inkSvg);
+
+  const inkNoise = inkSvg.querySelector<SVGElement>("#ref-gallery-ink-noise");
+  const inkDisplacement = inkSvg.querySelector<SVGElement>("#ref-gallery-ink-displacement");
+  const inkState = { scale: 0, frequency: 0.012 };
+  let inkTween: ReturnType<typeof gsap.timeline> | null = null;
+  const updateInkFilter = () => {
+    inkNoise?.setAttribute(
+      "baseFrequency",
+      `${inkState.frequency.toFixed(3)} ${(inkState.frequency * 2.5).toFixed(3)}`,
+    );
+    inkDisplacement?.setAttribute("scale", inkState.scale.toFixed(2));
+  };
+  const pulseInk = (strength: number) => {
+    if (!inkNoise || !inkDisplacement) return;
+    inkTween?.kill();
+    inkState.scale = 0;
+    inkState.frequency = 0.012;
+    updateInkFilter();
+    inkTween = gsap.timeline({
+      onUpdate: updateInkFilter,
+      onComplete: () => {
+        inkState.scale = 0;
+        inkState.frequency = 0.012;
+        updateInkFilter();
+        inkTween = null;
+      },
+    });
+    inkTween
+      .to(inkState, { scale: strength, frequency: 0.042, duration: 0.22, ease: "power3.out" })
+      .to(inkState, { scale: 0, frequency: 0.012, duration: 0.72, ease: "sine.inOut" });
+  };
+  const onCardPointerEnter = () => pulseInk(24);
+  const onCardPointerLeave = () => pulseInk(12);
+  const onCardFocus = (event: FocusEvent) => {
+    if ((event.target as HTMLElement).matches(":focus-visible")) pulseInk(18);
+  };
+
   cards.forEach((card, index) => {
     card.dataset.gelIndex = String(index);
     const label = document.createElement("span");
     label.className = "ref-art-card__label";
     label.textContent = galleryItems[index]?.title ?? `Artwork ${index + 1}`;
     card.append(label);
+    card.addEventListener("pointerenter", onCardPointerEnter);
+    card.addEventListener("pointerleave", onCardPointerLeave);
+    card.addEventListener("focus", onCardFocus);
   });
 
   const focus = document.createElement("div");
@@ -148,7 +213,7 @@ export const mountGalleryGel = () => {
   focus.setAttribute("aria-modal", "true");
   focus.setAttribute("aria-hidden", "true");
   focus.innerHTML = `
-    <button class="ref-gallery-focus__close" type="button" aria-label="Close artwork">CLOSE</button>
+    <button class="ref-gallery-focus__close" type="button" aria-label="Close artwork" data-cursor="Close">CLOSE</button>
     <figure class="ref-gallery-focus__figure">
       <div class="ref-gallery-focus__image-wrap"><img class="ref-gallery-focus__image" alt="" decoding="async" /></div>
       <figcaption class="ref-gallery-focus__caption">
@@ -173,6 +238,9 @@ export const mountGalleryGel = () => {
   let pointerFrame = 0;
   let pointerX = innerWidth * 0.5;
   let pointerY = innerHeight * 0.5;
+  let lastPointerTime = 0;
+  let lastRippleTime = 0;
+  let pointerRippleTimeline: ReturnType<typeof gsap.timeline> | null = null;
   let cardMetrics: CardMetric[] = [];
 
   const galleryIsVisible = () => stage.dataset.scene === "gallery";
@@ -195,6 +263,8 @@ export const mountGalleryGel = () => {
       !focusIndex
     ) return;
 
+    focusImage.dataset.original = "";
+    focusImage.onerror = (event) => showOriginalOnError(event as Event, item.src);
     focusImage.src = galleryImageUrl(item.src, 1600, 82);
     focusImage.srcset = galleryImageSrcSet(item.src, [960, 1280, 1600, 2048], 82);
     focusImage.sizes = "(max-width: 980px) 90vw, 72vw";
@@ -208,6 +278,9 @@ export const mountGalleryGel = () => {
   const openFocus = (index: number) => {
     if (!galleryIsVisible()) return;
 
+    pointerRippleTimeline?.kill();
+    pointerRippleTimeline = null;
+    cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
     setSelected(index);
     renderFocus();
     isOpen = true;
@@ -223,6 +296,7 @@ export const mountGalleryGel = () => {
     gallery.classList.remove("is-gallery-focus-open");
     focus.classList.remove("is-open");
     focus.setAttribute("aria-hidden", "true");
+    cards.forEach((card) => card.classList.remove("is-key-active"));
     if (galleryIsVisible()) cards[selectedIndex]?.focus({ preventScroll: true });
   };
 
@@ -272,6 +346,35 @@ export const mountGalleryGel = () => {
     }));
   };
 
+  const triggerPointerRipple = (x: number, y: number, speed: number) => {
+    if (cardMetrics.length !== cards.length) measureCards();
+
+    pointerRippleTimeline?.kill();
+    cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
+    const peak = clamp((speed - 0.9) * 0.016, 0.018, 0.05);
+    const amplitudes = cards.map((card, index) => ({
+      card,
+      metric: cardMetrics[index],
+      value: { scale: 0 },
+    }));
+    pointerRippleTimeline = gsap.timeline({
+      onComplete: () => {
+        cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
+        pointerRippleTimeline = null;
+      },
+    });
+
+    amplitudes.forEach(({ card, metric, value }) => {
+      if (!metric) return;
+      const delay = clamp(Math.hypot(x - metric.centerX, y - metric.centerY) / 1900, 0, 0.42);
+      const syncScale = () => card.style.setProperty("--gel-wave", value.scale.toFixed(4));
+      const amplitude = peak * metric.depth;
+      pointerRippleTimeline
+        ?.to(value, { scale: amplitude, duration: 0.18, ease: "power3.out", onUpdate: syncScale }, delay)
+        .to(value, { scale: 0, duration: 0.55, ease: "sine.inOut", onUpdate: syncScale }, delay + 0.18);
+    });
+  };
+
   const renderPointerField = () => {
     pointerFrame = 0;
     if (!galleryIsVisible() || isOpen) return;
@@ -298,8 +401,19 @@ export const mountGalleryGel = () => {
 
   const onPointerMove = (event: PointerEvent) => {
     if (!galleryIsVisible() || isOpen) return;
+
+    const dx = event.clientX - pointerX;
+    const dy = event.clientY - pointerY;
+    const elapsed = lastPointerTime === 0 ? 0 : Math.max(1, event.timeStamp - lastPointerTime);
+    const speed = elapsed === 0 ? 0 : Math.hypot(dx, dy) / elapsed;
     pointerX = event.clientX;
     pointerY = event.clientY;
+
+    if (lastPointerTime > 0 && speed > 1.35 && event.timeStamp - lastRippleTime > 280) {
+      lastRippleTime = event.timeStamp;
+      triggerPointerRipple(pointerX, pointerY, speed);
+    }
+    lastPointerTime = event.timeStamp;
     schedulePointerField();
   };
 
@@ -320,6 +434,9 @@ export const mountGalleryGel = () => {
 
   return () => {
     if (pointerFrame !== 0) cancelAnimationFrame(pointerFrame);
+    inkTween?.kill();
+    pointerRippleTimeline?.kill();
+    inkSvg.remove();
     gallery.removeEventListener("click", onGalleryClick, true);
     focus.removeEventListener("pointerdown", onFocusPointerDown);
     removeEventListener("keydown", onKeydown, true);
@@ -328,9 +445,12 @@ export const mountGalleryGel = () => {
     focus.remove();
     gallery.classList.remove("ref-gallery-gel-ready", "is-gallery-focus-open");
     cards.forEach((card) => {
+      card.removeEventListener("pointerenter", onCardPointerEnter);
+      card.removeEventListener("pointerleave", onCardPointerLeave);
+      card.removeEventListener("focus", onCardFocus);
       card.classList.remove("is-key-active");
       card.querySelector(".ref-art-card__label")?.remove();
-      ["--gel-x", "--gel-y", "--gel-rx", "--gel-ry"].forEach((name) =>
+      ["--gel-x", "--gel-y", "--gel-rx", "--gel-ry", "--gel-wave"].forEach((name) =>
         card.style.removeProperty(name),
       );
     });

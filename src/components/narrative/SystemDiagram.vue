@@ -5,6 +5,8 @@ import {
   type CompiledGraphEdge,
 } from "../../graph/system-graph";
 import type { SystemProject } from "../../experiences/systems-projects";
+import IsoDiagram from "./IsoDiagram.vue";
+import { ui } from "../../i18n/ui";
 
 const props = defineProps<{ project: SystemProject }>();
 
@@ -13,9 +15,9 @@ const graph = computed(() => compileSystemGraph(props.project.graph));
 const architectureDescription = computed(() => {
   const nodes = props.project.graph.nodes.map((node) => node.label).join(", ");
   const edges = props.project.graph.edges
-    .map((edge) => edge.label || `${edge.from} to ${edge.to}`)
+    .map((edge) => edge.label || `${edge.from} ${ui.diagram.to} ${edge.to}`)
     .join("; ");
-  return `Components: ${nodes}. Connections: ${edges}.`;
+  return `${ui.diagram.components}: ${nodes}. ${ui.diagram.connections}: ${edges}.`;
 });
 
 const edgeLabelStyle = (edge: CompiledGraphEdge) => ({
@@ -26,14 +28,16 @@ const edgeLabelStyle = (edge: CompiledGraphEdge) => ({
 </script>
 
 <template>
+  <IsoDiagram v-if="project.iso" :project="project" />
   <svg
+    v-else
     class="systems-graph"
     :viewBox="`0 0 ${graph.width} ${graph.height}`"
     preserveAspectRatio="xMidYMid meet"
     role="img"
     :aria-labelledby="`system-graph-title-${project.id} system-graph-desc-${project.id}`"
   >
-    <title :id="`system-graph-title-${project.id}`">{{ project.title }} architecture</title>
+    <title :id="`system-graph-title-${project.id}`">{{ project.title }} — {{ ui.diagram.architecture }}</title>
     <desc :id="`system-graph-desc-${project.id}`">{{ architectureDescription }}</desc>
 
     <g class="systems-graph__edges" aria-hidden="true">
@@ -70,7 +74,7 @@ const edgeLabelStyle = (edge: CompiledGraphEdge) => ({
   </svg>
 
   <span
-    v-for="edge in graph.edges.filter((item) => item.label)"
+    v-for="edge in project.iso ? [] : graph.edges.filter((item) => item.label)"
     :key="`label-${edge.from}-${edge.to}`"
     class="systems-graph__edge-label"
     :style="edgeLabelStyle(edge)"

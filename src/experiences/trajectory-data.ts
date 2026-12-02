@@ -12,7 +12,7 @@ export const experiences: Experience[] = [
     role: "AI Engineer / Full-Stack Developer",
     company: "Freelance · AI / Backend",
     summary:
-      "Freelance AI and backend work running in parallel through Apr 2026 and becoming the primary professional activity from May 2026, spanning insurance RAG, financial MCP tooling, semantic product search and Python/FastAPI services.",
+      "Freelance work in parallel through Apr 2026, primary professional activity from May 2026. RAG assistants, MCP financial agents, portfolio pipelines and reliable Python services.",
     focus: ["RAG", "MCP", "Python / FastAPI", "Semantic Search"],
   },
   {
@@ -20,7 +20,7 @@ export const experiences: Experience[] = [
     role: "AI Engineer",
     company: "AiRoss · AI Systems",
     summary:
-      "Agentic NL-to-SQL, local-first document extraction for sensitive banking documents and AI recruiting workflows with validation, security guardrails, auditability and reusable automation modules.",
+      "Data and document automation with AI, on-premise and security first. An NL-to-SQL agent with guardrails, document extraction for a bank with no external APIs, per-field validation.",
     focus: ["NL→SQL", "Document AI", "Local-first", "AI Workflows"],
   },
   {
@@ -28,7 +28,7 @@ export const experiences: Experience[] = [
     role: "Software Engineer",
     company: "FK Tech · Backend / Full-Stack",
     summary:
-      "Multi-agent RAG over internal knowledge bases, CI/CD automation and legacy-system refactoring, with measurable improvements in onboarding, debugging, deployment time, production incidents and execution performance.",
-    focus: ["RAG", "CI/CD", "Refactoring", "Backend"],
+      "Full-stack work and modernization of business services in Node.js. Legacy apps updated incrementally without breaking modules, C services and APIs, E2E tests and CI/CD.",
+    focus: ["Node.js", "C services", "E2E tests", "CI/CD"],
   },
 ];

@@ -35,7 +35,7 @@
   .systems-graph {
     left: 0 !important;
     top: 3% !important;
-    width: 100% !important;
+    width: 90% !important;
     height: 94% !important;
   }
 
@@ -70,7 +70,7 @@
   }
 
   .systems-project__implementation li {
-    font-size: 8.5px !important;
+    font-size: 11px !important;
     line-height: 1.16 !important;
   }
 }

@@ -1,4 +1,4 @@
-export type NarrativeScene = "hero" | "chapter" | "career" | "systems" | "gallery" | "agent";
+export type NarrativeScene = "hero" | "chapter" | "career" | "systems" | "gallery" | "contact";
 
 export interface NarrativeState {
   physicalProgress: number;

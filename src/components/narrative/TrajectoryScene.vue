@@ -2,11 +2,12 @@
 import ChapterSignal from "./ChapterSignal.vue";
 import NarrativeHeader from "./NarrativeHeader.vue";
 import NarrativeProgressRail from "./NarrativeProgressRail.vue";
-import { experiences } from "../../experiences/trajectory-data";
+import { localizedExperiences as experiences } from "../../i18n/content";
+import { ui } from "../../i18n/ui";
 
 const splitCompany = (company: string) => {
   const [organization, ...rest] = company.split(" · ");
-  return { organization, location: rest.join(" · ") || "Remote" };
+  return { organization, location: rest.join(" · ") || ui.trajectory.remote };
 };
 
 const startYear = (period: string) => period.match(/\b\d{4}\b/)?.[0] ?? period.slice(0, 4);
@@ -19,18 +20,18 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
 </script>
 
 <template>
-  <div class="trajectory-experience" aria-label="Professional trajectory">
+  <div class="trajectory-experience" :aria-label="ui.trajectory.aria">
     <div class="trajectory-intro" aria-hidden="true">
-      <ChapterSignal class="trajectory-intro__kicker" index="02" label="THE RECORD" />
-      <p>First, the proof —<br />where the practice was built.</p>
+      <ChapterSignal class="trajectory-intro__kicker" index="02" :label="ui.chapters.career.label" />
+      <p>{{ ui.trajectory.introFirst }}<br />{{ ui.trajectory.introSecond }}</p>
     </div>
 
     <NarrativeHeader
       class="trajectory-header"
       variant="trajectory"
       index="02"
-      label="PROFESSIONAL TRAJECTORY"
-      :meta="['2023 — NOW', `${roleCount} ROLES`]"
+            :label="ui.trajectory.label"
+      :meta="[ui.trajectory.span, ui.trajectory.roles(roleCount)]"
     />
 
     <NarrativeProgressRail
@@ -41,10 +42,10 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
 
     <div class="trajectory-static-chrome" aria-hidden="true">
       <div class="trajectory-static-chrome__context">
-        <span>ORGANIZATION</span>
-        <span>CONTEXT</span>
+        <span>{{ ui.trajectory.organization }}</span>
+        <span>{{ ui.trajectory.context }}</span>
       </div>
-      <span class="trajectory-static-chrome__focus">FOCUS</span>
+      <span class="trajectory-static-chrome__focus">{{ ui.trajectory.focus }}</span>
     </div>
 
     <div class="trajectory-entries">
@@ -61,17 +62,17 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
         <h3>{{ experience.role }}</h3>
         <dl class="trajectory-entry__context">
           <div>
-            <dt>ORGANIZATION</dt>
+            <dt>{{ ui.trajectory.organization }}</dt>
             <dd>{{ splitCompany(experience.company).organization }}</dd>
           </div>
           <div>
-            <dt>CONTEXT</dt>
+            <dt>{{ ui.trajectory.context }}</dt>
             <dd>{{ splitCompany(experience.company).location }}</dd>
           </div>
         </dl>
         <div class="trajectory-entry__statement"><i /><p>{{ experience.summary }}</p></div>
-        <section class="trajectory-entry__focus" aria-label="Role focus">
-          <h4>FOCUS</h4>
+        <section class="trajectory-entry__focus" :aria-label="ui.trajectory.roleFocus">
+          <h4>{{ ui.trajectory.focus }}</h4>
           <ul>
             <li
               v-for="(item, tagIndex) in experience.focus"
@@ -86,7 +87,7 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
     </div>
 
     <div class="trajectory-counter" aria-hidden="true">
-      <span>ROLE</span>
+      <span>{{ ui.trajectory.role }}</span>
       <div class="trajectory-counter__row">
         <div class="trajectory-counter__viewport">
           <div class="trajectory-counter__track">
