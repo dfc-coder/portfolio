@@ -23,11 +23,19 @@ test("every system and every role has Spanish prose, matching the English data",
   assert.equal((content.match(/^\s+period: "/gm) ?? []).length, (trajectory.match(/^\s+period: "/gm) ?? []).length);
 });
 
-test("the site reads the saved or browser language once, and switching reloads the page", () => {
+test("the language is a ref read from the saved or browser choice, and switching is in place", () => {
   assert.match(lang, /localStorage\.getItem\(STORAGE_KEY\)/);
   assert.match(lang, /navigator\.language\?\.toLowerCase\(\)\.startsWith\("es"\)/);
-  assert.match(lang, /location\.reload\(\)/);
-  assert.match(ui, /export const ui = copy\[lang\]/);
+  assert.match(lang, /export const lang = ref<Lang>\(detect\(\)\)/);
+  // No reload and no remount: the swap runs inside a View Transition when there is one.
+  assert.doesNotMatch(lang, /location\.reload/);
+  assert.match(lang, /document\.startViewTransition\(apply\)/);
+  assert.match(lang, /prefers-reduced-motion: reduce/);
+  // ui and the localized content follow `lang` synchronously, inside the switch itself.
+  assert.match(ui, /export const ui = shallowReactive<UiCopy>\(\{ \.\.\.copy\[lang\.value\] \}\)/);
+  assert.match(ui, /watch\(lang, \(next\) => Object\.assign\(ui, copy\[next\]\), \{ flush: "sync" \}\)/);
+  assert.match(content, /shallowReactive<SystemProject\[\]>/);
+  assert.match(content, /flush: "sync"/);
 });
 
 test("copy stays honest to the CV and the READMEs", () => {
@@ -54,4 +62,33 @@ test("system codes follow one AREA—STACK pattern", () => {
   const codes = [...projects.matchAll(/^\s+code: "([^"]+)"/gm)].map((match) => match[1]).filter((code) => code !== "string");
   assert.equal(codes.length, 8);
   for (const code of codes) assert.match(code, /^[A-Z]+—[A-Z]+$/, code);
+});
+
+test("every diagram label and technology chip is translated or deliberately kept", async () => {
+  const termsSource = await readSource("src/i18n/terms.ts");
+  const translated = new Set([...termsSource.matchAll(/^\s+(?:"([^"]+)"|([a-z]+)): "/gm)].map((m) => (m[1] ?? m[2]).toLowerCase()));
+  const keepBlock = termsSource.slice(termsSource.indexOf("export const KEEP"));
+  const kept = new Set([...keepBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1].toLowerCase()));
+
+  const labels = [...projects.matchAll(/label:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const chips = [...projects.matchAll(/stack:\s*\[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]));
+  const missing = [...new Set([...labels, ...chips])].filter((text) => !translated.has(text.toLowerCase()) && !kept.has(text.toLowerCase()));
+  assert.deepEqual(missing, [], "add these to TERMS_ES or KEEP in src/i18n/terms.ts");
+  // A term is either translated or kept, never both.
+  assert.deepEqual([...kept].filter((text) => translated.has(text)), []);
+});
+
+test("the gallery has Spanish copy for every artwork, and the card, viewer and text version follow the language", async () => {
+  const gallerySource = await readSource("src/experiences/gallery.ts");
+  const galleryEs = await readSource("src/i18n/gallery-es.ts");
+  const count = (source, field) => (source.match(new RegExp(`^\\s+${field}:`, "gm")) ?? []).length;
+  for (const field of ["title", "type", "description", "alt"]) {
+    assert.equal(count(galleryEs, field), count(gallerySource.slice(gallerySource.indexOf("export const galleryItems")), field), `Spanish ${field} per artwork`);
+  }
+  assert.match(content, /export const localizedGallery = shallowReactive/);
+  // The viewer and card labels are written by hand, so they re-sync on every switch.
+  assert.match(gallerySource, /const syncCopy = \(\) =>/);
+  assert.match(gallerySource, /watch\(\s*lang,/);
+  const experience = await readSource("src/components/PortfolioExperience.vue");
+  assert.match(experience, /localizedGallery as artworks/);
 });

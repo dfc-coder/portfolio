@@ -1,3 +1,4 @@
+import { shallowReactive, watch } from "vue";
 import { lang, type Lang } from "./lang";
 
 export type Chapter = { label: string; line: string };
@@ -26,7 +27,16 @@ export type UiCopy = {
     cue: string;
   };
   chapters: { career: Chapter; systems: Chapter; gallery: Chapter; contact: Chapter };
-  gallery: { marker: string; stage: string; open: (title: string) => string };
+  gallery: {
+    marker: string;
+    stage: string;
+    open: (title: string) => string;
+    close: string;
+    closeLabel: string;
+    closeCue: string;
+  };
+  opening: { credit: string; place: string; label: readonly [string, string, string] };
+  sectionMeta: string;
   trajectory: {
     label: string;
     aria: string;
@@ -40,6 +50,8 @@ export type UiCopy = {
     role: string;
     roleFocus: string;
     remote: string;
+    railLabel: string;
+    goTo: (name: string) => string;
   };
   systems: {
     label: string;
@@ -54,6 +66,8 @@ export type UiCopy = {
     implementation: string;
     source: string;
     viewCode: string;
+    railLabel: string;
+    goTo: (name: string) => string;
   };
   contact: {
     marker: string;
@@ -136,7 +150,16 @@ const en: UiCopy = {
     marker: "VISUAL ARCHIVE",
     stage: "Visual works",
     open: (title) => `Open ${title}`,
+    close: "CLOSE",
+    closeLabel: "Close artwork",
+    closeCue: "Close",
   },
+  opening: {
+    credit: "Diego Cano / Portfolio 2026",
+    place: "Buenos Aires · GMT−3",
+    label: ["Software", "Intelligence", "Objects"],
+  },
+  sectionMeta: "Section metadata",
   trajectory: {
     label: "PROFESSIONAL TRAJECTORY",
     aria: "Professional trajectory",
@@ -148,6 +171,8 @@ const en: UiCopy = {
     context: "CONTEXT",
     focus: "FOCUS",
     role: "ROLE",
+    railLabel: "Roles index",
+    goTo: (name) => `Go to ${name}`,
     roleFocus: "Role focus",
     remote: "Remote",
   },
@@ -164,6 +189,8 @@ const en: UiCopy = {
     implementation: "IMPLEMENTATION",
     source: "SOURCE",
     viewCode: "View code",
+    railLabel: "Systems index",
+    goTo: (name) => `Go to ${name}`,
   },
   contact: {
     marker: "CONTACT",
@@ -247,7 +274,16 @@ const es: UiCopy = {
     marker: "ARCHIVO VISUAL",
     stage: "Obras visuales",
     open: (title) => `Abrir ${title}`,
+    close: "CERRAR",
+    closeLabel: "Cerrar obra",
+    closeCue: "Cerrar",
   },
+  opening: {
+    credit: "Diego Cano / Portafolio 2026",
+    place: "Buenos Aires · GMT−3",
+    label: ["Software", "Inteligencia", "Objetos"],
+  },
+  sectionMeta: "Datos de la sección",
   trajectory: {
     label: "TRAYECTORIA PROFESIONAL",
     aria: "Trayectoria profesional",
@@ -259,6 +295,8 @@ const es: UiCopy = {
     context: "CONTEXTO",
     focus: "ENFOQUE",
     role: "ROL",
+    railLabel: "Índice de roles",
+    goTo: (name) => `Ir a ${name}`,
     roleFocus: "Enfoque del rol",
     remote: "Remoto",
   },
@@ -275,6 +313,8 @@ const es: UiCopy = {
     implementation: "IMPLEMENTACIÓN",
     source: "CÓDIGO",
     viewCode: "Ver código",
+    railLabel: "Índice de sistemas",
+    goTo: (name) => `Ir a ${name}`,
   },
   contact: {
     marker: "CONTACTO",
@@ -319,4 +359,7 @@ const es: UiCopy = {
 
 const copy: Record<Lang, UiCopy> = { en, es };
 
-export const ui = copy[lang];
+// Top-level sections are swapped as whole objects: components that read `ui.systems.x` re-render,
+// the rest are untouched. The watcher is synchronous so it runs inside the language switch itself.
+export const ui = shallowReactive<UiCopy>({ ...copy[lang.value] });
+watch(lang, (next) => Object.assign(ui, copy[next]), { flush: "sync" });

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ChapterSignal from "./narrative/ChapterSignal.vue";
 import ContactScene from "./narrative/ContactScene.vue";
 import SystemsScene from "./narrative/SystemsScene.vue";
 import TrajectoryScene from "./narrative/TrajectoryScene.vue";
 import {
-  galleryItems as artworks,
   galleryImageSrcSet,
   galleryImageUrl,
   showOriginalOnError,
@@ -13,19 +12,23 @@ import {
 import { contact } from "../experiences/contact-data";
 import { sectionIndexForNode } from "../experiences/narrative-model";
 import { narrativeRuntime } from "../experiences/narrative-runtime";
-import { localizedExperiences as experiences, localizedProjects as projects } from "../i18n/content";
+import {
+  localizedExperiences as experiences,
+  localizedGallery as artworks,
+  localizedProjects as projects,
+} from "../i18n/content";
 import { lang, switchLang } from "../i18n/lang";
 import { ui } from "../i18n/ui";
 
 const galleryCardWidths = [320, 480, 640, 800, 960] as const;
 const galleryFallbackWidths = [480, 720, 960, 1280] as const;
 
-const chapters = [
+const chapters = computed(() => [
   { key: "career", index: "02", ...ui.chapters.career },
   { key: "systems", index: "03", ...ui.chapters.systems },
   { key: "gallery", index: "04", ...ui.chapters.gallery },
   { key: "contact", index: "05", ...ui.chapters.contact },
-] as const;
+] as const);
 
 const textMode = ref(false);
 const currentSection = ref(0);
@@ -47,7 +50,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => unsubscribeNarrative?.());
 
-const otherLang = lang === "en" ? "es" : "en";
+const otherLang = computed(() => (lang.value === "en" ? "es" : "en"));
 const enterTextMode = () => switchVersion(true);
 const leaveTextMode = () => switchVersion(false);
 </script>
@@ -83,8 +86,11 @@ const leaveTextMode = () => switchVersion(false);
             <span><i><b class="ref-hero__initial">C</b><b class="ref-hero__tail">ANO</b></i></span>
           </h1>
           <p class="ref-hero__thesis">
-            {{ ui.hero.thesis }}
-            <em>{{ ui.hero.principle }}</em>
+            <i class="ref-hero__thesis-accent" aria-hidden="true" />
+            <span class="ref-hero__thesis-copy">
+              {{ ui.hero.thesis }}
+              <em>{{ ui.hero.principle }}</em>
+            </span>
           </p>
           <div class="ref-scroll-cue"><span>{{ ui.hero.cue }}</span><i /></div>
         </article>
@@ -162,7 +168,7 @@ const leaveTextMode = () => switchVersion(false);
 
       <div id="ref-experience">
         <h2>{{ ui.text.experience }}</h2>
-        <article v-for="item in experiences" :key="item.period">
+        <article v-for="(item, index) in experiences" :key="index">
           <span>{{ item.period }} · {{ item.company }}</span>
           <h3>{{ item.role }}</h3>
           <p>{{ item.summary }}</p>

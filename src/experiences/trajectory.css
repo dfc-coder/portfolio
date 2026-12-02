@@ -47,16 +47,12 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-hero__meta {
 }
 
 html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue {
-  translate: -50% calc(var(--trajectory-cue-exit, 0) * -10vh);
+  translate: 0 calc(var(--trajectory-cue-exit, 0) * -10vh);
   opacity: calc(1 - var(--trajectory-cue-exit, 0)) !important;
 }
 
 html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue span {
   opacity: calc(1 - var(--trajectory-cue-exit, 0) * 1.9);
-}
-
-html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i {
-  transform: scaleY(calc(1 - var(--trajectory-cue-exit, 0) * .55));
 }
 
 /* --------------------------------------------------------------------------

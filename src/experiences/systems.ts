@@ -1,3 +1,12 @@
+import { syncRailState } from "./rail-state";
+import {
+  handoffGlide,
+  handoffOffset,
+  lockRailInput,
+  registerRailHandoff,
+  unlockRailInput,
+  type RailHandoff,
+} from "./rail-handoff";
 import {
   damp,
   frameDeltaSeconds,
@@ -126,6 +135,16 @@ export const mountSystemsExperience = () => {
   let driveVelocity = 0;
   let inputLastTime = performance.now();
 
+  // A rail click hands off between two entries; while it runs the layer springs travel 0 -> 1.
+  let handoff: RailHandoff | null = null;
+  const offsetOf = (index: number, value: number) =>
+    handoff ? handoffOffset(handoff, index, value) : index - value;
+  const positionOf = (value: number) => (handoff ? handoffGlide(handoff, value) : value);
+  const endHandoff = () => {
+    handoff = null;
+    unlockRailInput();
+  };
+
   const layerStates = Object.fromEntries(
     PARALLAX_LAYERS.map((layer) => [
       layer,
@@ -183,7 +202,7 @@ export const mountSystemsExperience = () => {
     PARALLAX_LAYERS.forEach((layer) => {
       const config = PARALLAX_CONFIG[layer];
       const drivenTarget =
-        targetProjectPosition + driveVelocity * config.lead * leadScale;
+        (handoff ? 1 : targetProjectPosition) + driveVelocity * config.lead * leadScale;
       const next = springStep(layerStates[layer], drivenTarget, config, dt);
       layerStates[layer] = next;
       maxLag = Math.max(maxLag, Math.abs(drivenTarget - next.value));
@@ -196,6 +215,7 @@ export const mountSystemsExperience = () => {
       maxVelocity < VELOCITY_SETTLE_EPSILON;
 
     if (settled) {
+      endHandoff();
       PARALLAX_LAYERS.forEach((layer) => {
         layerStates[layer].value = targetProjectPosition;
         layerStates[layer].velocity = 0;
@@ -204,11 +224,11 @@ export const mountSystemsExperience = () => {
     }
 
     const projectProgress =
-      projectCount > 1 ? layerStates.axis.value / (projectCount - 1) : 0;
+      projectCount > 1 ? positionOf(layerStates.axis.value) / (projectCount - 1) : 0;
     stage.style.setProperty("--systems-progress", projectProgress.toFixed(5));
 
     axisItems.forEach((element, index) => {
-      const offset = index - layerStates.axis.value;
+      const offset = index - positionOf(layerStates.axis.value);
       const focus = Math.exp(-(offset * offset) * 5.2);
       const inertialY = clamp(
         -layerStates.axis.velocity * (compact ? 1.35 : 2.4),
@@ -229,12 +249,12 @@ export const mountSystemsExperience = () => {
       const parts = resolvedProjectParts[index];
       if (!parts) return;
 
-      const titleOffset = index - layerStates.title.value;
-      const graphOffset = index - layerStates.graph.value;
-      const detailOffset = index - layerStates.detail.value;
-      const evidenceOffset = index - layerStates.evidence.value;
-      const implementationOffset = index - layerStates.implementation.value;
-      const buildOffset = index - layerStates.build.value;
+      const titleOffset = offsetOf(index, layerStates.title.value);
+      const graphOffset = offsetOf(index, layerStates.graph.value);
+      const detailOffset = offsetOf(index, layerStates.detail.value);
+      const evidenceOffset = offsetOf(index, layerStates.evidence.value);
+      const implementationOffset = offsetOf(index, layerStates.implementation.value);
+      const buildOffset = offsetOf(index, layerStates.build.value);
 
       const titleMotion = motionForOffset(titleOffset, compact);
       const graphMotion = motionForOffset(graphOffset, compact);
@@ -361,7 +381,14 @@ export const mountSystemsExperience = () => {
       -7,
       7,
     );
-    driveVelocity = damp(driveVelocity, rawVelocity, 18, inputDt);
+    // Someone scrolled away mid-handoff: abandon it and follow the scroll.
+    if (handoff && Math.abs(nextPosition - handoff.to) > 0.05) {
+      endHandoff();
+      PARALLAX_LAYERS.forEach((layer) => {
+        layerStates[layer] = { value: nextPosition, velocity: 0 };
+      });
+    }
+    driveVelocity = handoff ? 0 : damp(driveVelocity, rawVelocity, 18, inputDt);
     targetProjectPosition = nextPosition;
     inputLastTime = now;
 
@@ -421,9 +448,24 @@ export const mountSystemsExperience = () => {
       (1 - latestChapterState.headerReveal)
     ).toFixed(2)}px, 0)`;
     axis.style.opacity = latestChapterState.axisReveal.toFixed(5);
+    syncRailState(axis, axisItems, targetProjectPosition, latestChapterState.axisReveal >= 0.5);
 
     requestParallaxRender();
   };
+
+  const beginHandoff = (to: number) => {
+    const from = Math.round(targetProjectPosition);
+    if (handoff || latestState.scene !== "systems" || from === to) return false;
+    handoff = { from, to };
+    PARALLAX_LAYERS.forEach((layer) => {
+      layerStates[layer] = { value: 0, velocity: 0 };
+    });
+    driveVelocity = 0;
+    lockRailInput();
+    requestParallaxRender();
+    return true;
+  };
+  const unregisterHandoff = registerRailHandoff("systems", beginHandoff);
 
   const onCompactChange = () => {
     latestChapterState = chapterState(
@@ -440,6 +482,8 @@ export const mountSystemsExperience = () => {
   const unsubscribe = narrativeRuntime.subscribe(renderNarrative);
 
   return () => {
+    unregisterHandoff();
+    endHandoff();
     unsubscribe();
     compactQuery.removeEventListener("change", onCompactChange);
     if (parallaxFrame) cancelAnimationFrame(parallaxFrame);

@@ -1,3 +1,5 @@
+import { nextTick, ref } from "vue";
+
 export type Lang = "en" | "es";
 
 const STORAGE_KEY = "portfolio-lang";
@@ -15,14 +17,34 @@ const detect = (): Lang => {
     : "en";
 };
 
-export const lang: Lang = detect();
+export const lang = ref<Lang>(detect());
 
-// The page is built once from `lang` (GSAP splits and measures the text), so switching reloads it.
+/**
+ * Switches the language in place: no reload, no remount. `ui` and the localized content follow `lang`
+ * synchronously (see ui.ts / content.ts), Vue then rewrites only the text nodes that changed, and the
+ * GSAP layers, the WebGL stage and the scroll position are never touched.
+ *
+ * The swap runs inside a View Transition when the browser has one, so the old and the new text
+ * cross-fade instead of cutting. Without it, or with reduced motion, it is an instant swap.
+ */
 export const switchLang = (next: Lang) => {
+  if (next === lang.value) return;
+
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {
-    // Without storage the choice only lasts for this load; the reload below still applies it.
+    // Without storage the choice only lasts for this visit.
   }
-  location.reload();
+
+  const apply = async () => {
+    lang.value = next;
+    await nextTick();
+  };
+
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    void apply();
+    return;
+  }
+
+  document.startViewTransition(apply);
 };

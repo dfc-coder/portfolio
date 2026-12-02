@@ -2,6 +2,7 @@ import { gsap, ScrollTrigger } from "../motion/gsap";
 import { transitionSectionNavigation } from "./continuity";
 import { narrativeModel, type NarrativeModel } from "./narrative-model";
 import { narrativeRuntime, type NarrativeScene } from "./narrative-runtime";
+import { HANDOFF_CLASS, startRailHandoff } from "./rail-handoff";
 
 const SCROLL_STEP_VH = 56;
 const SCENE_CROSSFADE_WIDTH = 0.34;
@@ -267,11 +268,41 @@ export const mountScrollSyncController = () => {
     );
   };
 
+  // Progress rails (Trajectory and Systems are the same component): a checkpoint opens its entry.
+  // Entry i holds still at node <first node of the chapter> + i, so the rail only needs the index.
+  const railFirstNode: Record<string, number> = {
+    trajectory: model.careerStartNode,
+    systems: model.systemsStartNode,
+  };
+
+  const onRailClick = (event: MouseEvent) => {
+    const item = (event.target as Element | null)?.closest<HTMLElement>(
+      "[data-rail] .narrative-progress-rail__item[data-index]",
+    );
+    const first = railFirstNode[item?.closest<HTMLElement>("[data-rail]")?.dataset.rail ?? ""];
+    const index = Number(item?.dataset.index);
+    if (!item || first === undefined || !Number.isInteger(index)) return;
+
+    event.preventDefault();
+    const node = first + index;
+    if (Math.abs(node - trigger.progress * model.physicalLastNode) < 0.05) return;
+    // One handoff at a time: a second click mid-way would have to snap the first.
+    if (document.documentElement.classList.contains(HANDOFF_CLASS)) return;
+
+    stopSmoothScroll();
+    // The runtime arms its handoff first, so the jump lands as a crossfade and not as a teleport.
+    startRailHandoff(item.closest<HTMLElement>("[data-rail]")!.dataset.rail!, index);
+    jumpToPhysicalNode(node);
+  };
+
   const onWheel = (event: WheelEvent) => {
     if (event.ctrlKey || event.metaKey) return;
     if (portfolio.classList.contains("is-text-mode")) return;
 
-    if (document.documentElement.classList.contains("is-section-covering")) {
+    if (
+      document.documentElement.classList.contains("is-section-covering") ||
+      document.documentElement.classList.contains(HANDOFF_CLASS)
+    ) {
       event.preventDefault();
       return;
     }
@@ -324,6 +355,7 @@ export const mountScrollSyncController = () => {
 
   compactQuery.addEventListener("change", onCompactChange);
   addEventListener("click", onNavigationClick, true);
+  addEventListener("click", onRailClick);
   addEventListener("wheel", onWheel, { capture: true, passive: false });
   addEventListener("scroll", onNativeScroll, { passive: true });
   addEventListener("keydown", onNativeNavigation);
@@ -337,6 +369,7 @@ export const mountScrollSyncController = () => {
     stopSmoothScroll();
     compactQuery.removeEventListener("change", onCompactChange);
     removeEventListener("click", onNavigationClick, true);
+    removeEventListener("click", onRailClick);
     removeEventListener("wheel", onWheel, true);
     removeEventListener("scroll", onNativeScroll);
     removeEventListener("keydown", onNativeNavigation);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import ChapterSignal from "./ChapterSignal.vue";
 import NarrativeHeader from "./NarrativeHeader.vue";
 import NarrativeProgressRail from "./NarrativeProgressRail.vue";
@@ -6,13 +7,15 @@ import SystemDiagram from "./SystemDiagram.vue";
 import { localizedProjects as projects } from "../../i18n/content";
 import { ui } from "../../i18n/ui";
 
-const publicCodeCount = String(projects.filter((project) => project.repo).length).padStart(2, "0");
+const publicCodeCount = computed(() => String(projects.filter((project) => project.repo).length).padStart(2, "0"));
 
-const systemCount = String(projects.length).padStart(2, "0");
-const systemRailItems = projects.map((project) => ({
-  key: project.id,
-  label: project.code,
-}));
+const systemCount = computed(() => String(projects.length).padStart(2, "0"));
+const systemRailItems = computed(() =>
+  projects.map((project) => ({
+    key: project.id,
+    label: project.code,
+  })),
+);
 </script>
 
 <template>
@@ -34,6 +37,8 @@ const systemRailItems = projects.map((project) => ({
       class="systems-progress-rail"
       variant="systems"
       :items="systemRailItems"
+      :nav-label="ui.systems.railLabel"
+      :go-label="ui.systems.goTo"
     />
 
     <div class="systems-static-chrome" aria-hidden="true">
@@ -78,7 +83,6 @@ const systemRailItems = projects.map((project) => ({
         </section>
 
         <section class="systems-project__detail">
-          <span class="systems-project__numeral" aria-hidden="true">{{ project.id }}</span>
           <h4 class="sr-only">{{ ui.systems.note }}</h4>
           <p>{{ project.detail }}</p>
         </section>
@@ -93,7 +97,7 @@ const systemRailItems = projects.map((project) => ({
           <ul>
             <li
               v-for="(item, stackIndex) in project.stack"
-              :key="item"
+              :key="stackIndex"
               :style="{ '--stack-index': stackIndex }"
             >
               {{ item }}

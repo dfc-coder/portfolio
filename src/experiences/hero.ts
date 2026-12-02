@@ -1,4 +1,5 @@
 import { gsap } from "../motion/gsap";
+import { ui } from "../i18n/ui";
 
 const HERO_SELECTOR = ".ref-scene--hero";
 const STRUCTURAL_EASE = "power3.inOut";
@@ -10,13 +11,13 @@ const createOpening = () => {
   opening.setAttribute("aria-hidden", "true");
   opening.innerHTML = `
     <div class="creative-opening__meta">
-      <span>Diego Cano / Portfolio 2026</span>
-      <span>Buenos Aires · GMT−3</span>
+      <span>${ui.opening.credit}</span>
+      <span>${ui.opening.place}</span>
     </div>
     <div class="creative-opening__center">
       <span class="creative-opening__mark">DC</span>
       <i class="creative-opening__rule"></i>
-      <span class="creative-opening__label">Software<br>Intelligence<br>Objects</span>
+      <span class="creative-opening__label">${ui.opening.label.join("<br>")}</span>
     </div>
     <div class="creative-opening__progress"><i></i></div>
   `;

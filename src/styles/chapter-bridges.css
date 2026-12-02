@@ -201,13 +201,11 @@
   font-style: inherit;
 }
 
-/* Hero cue -> Trajectory register. One continuous ownership handoff. */
-html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i {
-  animation: none;
-}
-
+/* Hero cue -> Trajectory register. One continuous ownership handoff: the idle pulse keeps running
+   (stopping it snapped the line from wherever it was in its cycle) and the scroll exit is layered
+   on top with `scale`/`translate`, which compose with the animation's `transform`. */
 html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue {
-  translate: -50% 0 !important;
+  translate: none !important;
   opacity: calc(
     (1 - var(--trajectory-axis-reveal, 0)) *
     (1 - var(--trajectory-cue-exit, 0) * .35)
@@ -220,8 +218,8 @@ html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue s
 
 html.creative-hero-complete .ref-stage[data-trajectory="true"] .ref-scroll-cue i {
   translate: 0 calc(var(--trajectory-cue-exit, 0) * 18px);
-  transform: scaleY(calc(1 + var(--trajectory-cue-exit, 0) * .28)) !important;
-  transform-origin: top center !important;
+  scale: 1 calc(1 + var(--trajectory-cue-exit, 0) * .28);
+  transform-origin: top center;
 }
 
 .trajectory-axis {

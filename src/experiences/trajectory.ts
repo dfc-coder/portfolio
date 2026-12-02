@@ -6,6 +6,15 @@ import {
   type SpringState,
 } from "../motion/inertia";
 import { narrativeModel } from "./narrative-model";
+import { syncRailState } from "./rail-state";
+import {
+  handoffGlide,
+  handoffOffset,
+  lockRailInput,
+  registerRailHandoff,
+  unlockRailInput,
+  type RailHandoff,
+} from "./rail-handoff";
 import { narrativeRuntime, type NarrativeState } from "./narrative-runtime";
 import { experiences } from "./trajectory-data";
 
@@ -133,6 +142,16 @@ export const mountTrajectoryExperience = () => {
 
   let targetPosition = initialPosition;
   let driveVelocity = 0;
+
+  // A rail click hands off between two roles; while it runs the layer springs travel 0 -> 1.
+  let handoff: RailHandoff | null = null;
+  const offsetOf = (index: number, value: number) =>
+    handoff ? handoffOffset(handoff, index, value) : index - value;
+  const positionOf = (value: number) => (handoff ? handoffGlide(handoff, value) : value);
+  const endHandoff = () => {
+    handoff = null;
+    unlockRailInput();
+  };
   let inputLastTime = performance.now();
   let latestContentReveal = 0;
   // Before the chapter (-1) and after it (1) every output below is a constant, so once the
@@ -170,7 +189,7 @@ export const mountTrajectoryExperience = () => {
     PARALLAX_LAYERS.forEach((layer) => {
       const config = PARALLAX_CONFIG[layer];
       const lead = compact ? config.lead * 0.66 : config.lead;
-      const drivenTarget = targetPosition + driveVelocity * lead;
+      const drivenTarget = (handoff ? 1 : targetPosition) + driveVelocity * lead;
       const next = springStep(layerStates[layer], drivenTarget, config, dt);
       layerStates[layer] = next;
       maxLag = Math.max(maxLag, Math.abs(drivenTarget - next.value));
@@ -183,6 +202,7 @@ export const mountTrajectoryExperience = () => {
       maxVelocity < VELOCITY_SETTLE_EPSILON;
 
     if (settled) {
+      endHandoff();
       PARALLAX_LAYERS.forEach((layer) => {
         layerStates[layer].value = targetPosition;
         layerStates[layer].velocity = 0;
@@ -192,13 +212,13 @@ export const mountTrajectoryExperience = () => {
 
     const timelineProgress =
       experiences.length > 1
-        ? layerStates.years.value / (experiences.length - 1)
+        ? positionOf(layerStates.years.value) / (experiences.length - 1)
         : 0;
     // On the rail itself, not the stage: a custom property on the stage restyles every scene.
     axis.style.setProperty("--trajectory-timeline-progress", timelineProgress.toFixed(4));
 
     yearNodes.forEach((element, index) => {
-      const offset = index - layerStates.years.value;
+      const offset = index - positionOf(layerStates.years.value);
       element.style.setProperty("--year-focus", Math.exp(-(offset * offset) * 3.45).toFixed(4));
     });
 
@@ -208,7 +228,7 @@ export const mountTrajectoryExperience = () => {
       layerTravel(offset, travel * travelScale) - velocity * gain * velocityScale;
 
     entries.forEach((element, index) => {
-      const roleOffset = index - layerStates.role.value;
+      const roleOffset = offsetOf(index, layerStates.role.value);
       const presence = entryPresence(Math.abs(roleOffset), compact);
 
       // Out of sight and already cleared: nothing to write.
@@ -240,24 +260,24 @@ export const mountTrajectoryExperience = () => {
         layer.role.style.opacity = fade(presence, 0.1);
       }
       if (layer.eyebrow) {
-        layer.eyebrow.style.translate = `0 ${drift(index - eyebrow.value, 4.45, eyebrow.velocity, 0.07).toFixed(3)}vh`;
+        layer.eyebrow.style.translate = `0 ${drift(offsetOf(index, eyebrow.value), 4.45, eyebrow.velocity, 0.07).toFixed(3)}vh`;
         layer.eyebrow.style.opacity = fade(presence, 0.3);
       }
       if (layer.context) {
-        layer.context.style.translate = `0 ${drift(index - context.value, 3.0, context.velocity, 0.045).toFixed(3)}vh`;
+        layer.context.style.translate = `0 ${drift(offsetOf(index, context.value), 3.0, context.velocity, 0.045).toFixed(3)}vh`;
         layer.context.style.opacity = fade(presence, 0.32);
       }
       if (layer.summary) {
-        layer.summary.style.translate = `0 ${drift(index - summary.value, 2.25, summary.velocity, 0.032).toFixed(3)}vh`;
+        layer.summary.style.translate = `0 ${drift(offsetOf(index, summary.value), 2.25, summary.velocity, 0.032).toFixed(3)}vh`;
         layer.summary.style.opacity = fade(presence, 0.2);
       }
       if (layer.tags) {
-        layer.tags.style.translate = `0 ${drift(index - tags.value, 1.7, tags.velocity, 0.024).toFixed(3)}vh`;
+        layer.tags.style.translate = `0 ${drift(offsetOf(index, tags.value), 1.7, tags.velocity, 0.024).toFixed(3)}vh`;
         layer.tags.style.opacity = fade(presence, 0.3);
       }
     });
 
-    counterTrack.style.transform = `translate3d(0, ${(-layerStates.counter.value).toFixed(4)}em, 0)`;
+    counterTrack.style.transform = `translate3d(0, ${(-positionOf(layerStates.counter.value)).toFixed(4)}em, 0)`;
 
     if (!settled) {
       motionFrame = requestAnimationFrame(renderParallax);
@@ -269,6 +289,20 @@ export const mountTrajectoryExperience = () => {
     motionLastTime = performance.now();
     motionFrame = requestAnimationFrame(renderParallax);
   };
+
+  const beginHandoff = (to: number) => {
+    const from = Math.round(targetPosition);
+    if (handoff || narrativeRuntime.getState().scene !== "career" || from === to) return false;
+    handoff = { from, to };
+    PARALLAX_LAYERS.forEach((layer) => {
+      layerStates[layer] = { value: 0, velocity: 0 };
+    });
+    driveVelocity = 0;
+    lockRailInput();
+    requestParallaxRender();
+    return true;
+  };
+  const unregisterHandoff = registerRailHandoff("trajectory", beginHandoff);
 
   const renderNarrative = (state: NarrativeState) => {
     const node = state.node;
@@ -293,7 +327,14 @@ export const mountTrajectoryExperience = () => {
     const inputDt = frameDeltaSeconds(now, inputLastTime);
     const nextPosition = collectionPosition(node, careerStartNode, experiences.length);
     const rawVelocity = clamp((nextPosition - targetPosition) / inputDt, -5, 5);
-    driveVelocity = damp(driveVelocity, rawVelocity, 14, inputDt);
+    // Someone scrolled away mid-handoff: abandon it and follow the scroll.
+    if (handoff && Math.abs(nextPosition - handoff.to) > 0.05) {
+      endHandoff();
+      PARALLAX_LAYERS.forEach((layer) => {
+        layerStates[layer] = { value: nextPosition, velocity: 0 };
+      });
+    }
+    driveVelocity = handoff ? 0 : damp(driveVelocity, rawVelocity, 14, inputDt);
     targetPosition = nextPosition;
     inputLastTime = now;
 
@@ -330,6 +371,7 @@ export const mountTrajectoryExperience = () => {
     header.style.opacity = (contentReveal * trajectoryVisibility).toFixed(5);
     header.style.transform = `translate3d(0, ${(10 * (1 - contentReveal)).toFixed(2)}px, 0)`;
     axis.style.opacity = (axisReveal * trajectoryVisibility).toFixed(5);
+    syncRailState(axis, yearNodes, targetPosition, axisReveal * trajectoryVisibility >= 0.5);
 
     requestParallaxRender();
   };
@@ -339,6 +381,8 @@ export const mountTrajectoryExperience = () => {
   const unsubscribe = narrativeRuntime.subscribe(renderNarrative);
 
   return () => {
+    unregisterHandoff();
+    endHandoff();
     unsubscribe();
     compactQuery.removeEventListener("change", onCompactChange);
     if (motionFrame) cancelAnimationFrame(motionFrame);

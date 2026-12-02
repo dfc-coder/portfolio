@@ -1,4 +1,7 @@
+import { watch } from "vue";
 import { gsap } from "../motion/gsap";
+import { lang } from "../i18n/lang";
+import { ui } from "../i18n/ui";
 
 export type GalleryItem = {
   src: string;
@@ -129,7 +132,8 @@ type CardMetric = {
   depth: number;
 };
 
-export const mountGalleryGel = () => {
+/** `items` is the localized list: it changes in place when the language does. */
+export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => undefined;
 
   const stage = document.querySelector<HTMLElement>(".ref-stage");
@@ -200,7 +204,6 @@ export const mountGalleryGel = () => {
     card.dataset.gelIndex = String(index);
     const label = document.createElement("span");
     label.className = "ref-art-card__label";
-    label.textContent = galleryItems[index]?.title ?? `Artwork ${index + 1}`;
     card.append(label);
     card.addEventListener("pointerenter", onCardPointerEnter);
     card.addEventListener("pointerleave", onCardPointerLeave);
@@ -213,11 +216,11 @@ export const mountGalleryGel = () => {
   focus.setAttribute("aria-modal", "true");
   focus.setAttribute("aria-hidden", "true");
   focus.innerHTML = `
-    <button class="ref-gallery-focus__close" type="button" aria-label="Close artwork" data-cursor="Close">CLOSE</button>
+    <button class="ref-gallery-focus__close" type="button"></button>
     <figure class="ref-gallery-focus__figure">
       <div class="ref-gallery-focus__image-wrap"><img class="ref-gallery-focus__image" alt="" decoding="async" /></div>
       <figcaption class="ref-gallery-focus__caption">
-        <div class="ref-gallery-focus__signal"><span></span><i></i><span class="ref-gallery-focus__signal-label">VISUAL ARCHIVE</span></div>
+        <div class="ref-gallery-focus__signal"><span></span><i></i><span class="ref-gallery-focus__signal-label"></span></div>
         <h3></h3>
         <p class="ref-gallery-focus__type"></p>
         <p class="ref-gallery-focus__meta"></p>
@@ -232,6 +235,31 @@ export const mountGalleryGel = () => {
   const focusDescription = focus.querySelector<HTMLElement>(".ref-gallery-focus__meta");
   const focusIndex = focus.querySelector<HTMLElement>(".ref-gallery-focus__signal span");
   const closeButton = focus.querySelector<HTMLButtonElement>(".ref-gallery-focus__close");
+  const signalLabel = focus.querySelector<HTMLElement>(".ref-gallery-focus__signal-label");
+  const cardLabels = cards.map((card) => card.querySelector<HTMLElement>(".ref-art-card__label"));
+
+  // Everything this module writes by hand that depends on the language lives here, so the switch can
+  // repeat it without rebuilding anything.
+  const syncCopy = () => {
+    cardLabels.forEach((label, index) => {
+      if (label) label.textContent = items[index]?.title ?? "";
+    });
+    if (closeButton) {
+      closeButton.textContent = ui.gallery.close;
+      closeButton.setAttribute("aria-label", ui.gallery.closeLabel);
+      closeButton.dataset.cursor = ui.gallery.closeCue;
+    }
+    if (signalLabel) signalLabel.textContent = ui.gallery.marker;
+  };
+  syncCopy();
+  const stopCopySync = watch(
+    lang,
+    () => {
+      syncCopy();
+      if (isOpen) renderFocus();
+    },
+    { flush: "post" },
+  );
 
   let selectedIndex = 0;
   let isOpen = false;
@@ -253,7 +281,7 @@ export const mountGalleryGel = () => {
   };
 
   const renderFocus = () => {
-    const item = galleryItems[selectedIndex];
+    const item = items[selectedIndex];
     if (
       !item ||
       !focusImage ||
@@ -434,6 +462,7 @@ export const mountGalleryGel = () => {
 
   return () => {
     if (pointerFrame !== 0) cancelAnimationFrame(pointerFrame);
+    stopCopySync();
     inkTween?.kill();
     pointerRippleTimeline?.kill();
     inkSvg.remove();

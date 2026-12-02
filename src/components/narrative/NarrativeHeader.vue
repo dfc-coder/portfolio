@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChapterSignal from "./ChapterSignal.vue";
+import { ui } from "../../i18n/ui";
 
 const props = defineProps<{
   index: string;
@@ -21,9 +22,9 @@ const props = defineProps<{
     <div
       v-if="meta?.length"
       :class="['narrative-header__meta', `${props.variant}-header__meta`]"
-      aria-label="Section metadata"
+      :aria-label="ui.sectionMeta"
     >
-      <span v-for="item in meta" :key="item">{{ item }}</span>
+      <span v-for="(item, index) in meta" :key="index">{{ item }}</span>
     </div>
   </header>
 </template>

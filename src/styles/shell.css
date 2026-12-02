@@ -439,3 +439,10 @@ html:not(.has-custom-cursor) .ref-index button:not([aria-current="location"]):ho
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
+
+/* Language switch: the old and new text cross-fade (see switchLang). Short, so it reads as a swap. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .2s;
+  animation-timing-function: ease-out;
+}

@@ -59,7 +59,7 @@ test("architecture: the active app mounts the motion-led portfolio experience", 
   assert.match(app, /PortfolioExperience/);
   assert.match(main, /mountHeroExperience\(\)/);
   assert.match(main, /mountSystemsExperience\(\)/);
-  assert.match(main, /mountGalleryGel\(\)/);
+  assert.match(main, /mountGalleryGel\(localizedGallery\)/);
   assert.match(main, /mountScrollSyncController\(\)/);
   assert.match(main, /mountStageGraphics\(\)/);
 });

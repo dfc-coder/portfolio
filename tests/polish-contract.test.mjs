@@ -77,3 +77,49 @@ test("support text drifts only a few pixels, so the fixed labels above it are ne
   assert.equal(drifts.length, 4);
   for (const drift of drifts) assert.ok(drift <= 2.4, `supportY drift ${drift}vh`);
 });
+
+test("Trajectory and Systems share one rail: buttons that hand off to their entry, inert while hidden", async () => {
+  const rail = await read("src/components/narrative/NarrativeProgressRail.vue");
+  assert.match(rail, /interactive \? 'button' : 'div'/);
+  assert.match(rail, /:aria-hidden="interactive \? undefined : 'true'"/);
+  for (const scene of ["SystemsScene", "TrajectoryScene"]) {
+    const source = await read(`src/components/narrative/${scene}.vue`);
+    assert.match(source, /:?nav-label="/, `${scene} makes its rail interactive`);
+  }
+
+  // One click handler for both rails. It arms the runtime's handoff, then jumps: no veil, no sweep.
+  const scroll = await read("src/experiences/scroll.ts");
+  assert.match(scroll, /trajectory: model\.careerStartNode/);
+  assert.match(scroll, /systems: model\.systemsStartNode/);
+  assert.match(scroll, /startRailHandoff\([\s\S]*\);\s*jumpToPhysicalNode\(node\)/);
+  assert.doesNotMatch(scroll, /dissolve/i);
+
+  // Both runtimes draw the handoff with the same helpers: only the leaving and arriving entries show.
+  const { handoffOffset, handoffGlide } = await import("../src/experiences/rail-handoff.ts");
+  const forward = { from: 1, to: 6 };
+  assert.deepEqual([1, 6].map((i) => handoffOffset(forward, i, 0)), [0, 1]);
+  assert.deepEqual([1, 6].map((i) => handoffOffset(forward, i, 1)), [-1, 0]);
+  assert.ok(Math.abs(handoffOffset(forward, 3, 0.5)) >= 3, "intermediate entries stay out of sight");
+  assert.deepEqual([6, 1].map((i) => handoffOffset({ from: 6, to: 1 }, i, 0.5)), [0.5, -0.5]);
+  assert.equal(handoffGlide(forward, 0.5), 3.5);
+  for (const runtime of ["systems", "trajectory"]) {
+    const source = await read(`src/experiences/${runtime}.ts`);
+    assert.match(source, /syncRailState\(/);
+    assert.match(source, /registerRailHandoff\("/);
+    assert.match(source, /offsetOf\(index, /);
+  }
+  const transition = await read("src/experiences/section-transition.ts");
+  assert.doesNotMatch(transition, /dissolve|veil/i);
+
+  const state = await read("src/experiences/rail-state.ts");
+  assert.match(state, /rail\.inert = !visible/);
+  assert.match(state, /setAttribute\("aria-current", "true"\)/);
+
+  const css = await read("src/components/narrative/narrative-progress-rail.css");
+  assert.match(css, /button\.narrative-progress-rail__item\.is-interactive:focus-visible/);
+  const mobile = css.slice(css.indexOf("@media (max-width: 680px) {\n  button.narrative-progress-rail__item.is-interactive"));
+  assert.match(mobile, /width: calc\(\(100vw - 14vw\) \/ \(var\(--rail-count\) - 1\)\) !important/);
+  assert.match(mobile, /height: 1px !important/);
+  assert.match(mobile, /button\.narrative-progress-rail__item\.is-interactive::after/);
+  assert.match(mobile, /height: 32px/);
+});

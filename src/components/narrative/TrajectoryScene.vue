@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import ChapterSignal from "./ChapterSignal.vue";
 import NarrativeHeader from "./NarrativeHeader.vue";
 import NarrativeProgressRail from "./NarrativeProgressRail.vue";
@@ -11,12 +12,15 @@ const splitCompany = (company: string) => {
 };
 
 const startYear = (period: string) => period.match(/\b\d{4}\b/)?.[0] ?? period.slice(0, 4);
-const roleCount = String(experiences.length).padStart(2, "0");
-const trajectoryRailItems = experiences.map((experience, index) => ({
-  key: experience.period,
-  label: startYear(experience.period),
-  meta: String(index + 1).padStart(2, "0"),
-}));
+const roleCount = computed(() => String(experiences.length).padStart(2, "0"));
+const trajectoryRailItems = computed(() =>
+  experiences.map((experience, index) => ({
+    key: String(index),
+    label: startYear(experience.period),
+    title: experience.role,
+    meta: String(index + 1).padStart(2, "0"),
+  })),
+);
 </script>
 
 <template>
@@ -38,6 +42,8 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
       class="trajectory-progress-rail"
       variant="trajectory"
       :items="trajectoryRailItems"
+      :nav-label="ui.trajectory.railLabel"
+      :go-label="ui.trajectory.goTo"
     />
 
     <div class="trajectory-static-chrome" aria-hidden="true">
@@ -51,7 +57,7 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
     <div class="trajectory-entries">
       <article
         v-for="(experience, index) in experiences"
-        :key="`${experience.period}-${experience.role}`"
+        :key="index"
         class="trajectory-entry"
         :class="{ 'trajectory-entry--long-role': experience.role.length > 24 }"
         :data-index="index"
@@ -76,7 +82,7 @@ const trajectoryRailItems = experiences.map((experience, index) => ({
           <ul>
             <li
               v-for="(item, tagIndex) in experience.focus"
-              :key="item"
+              :key="tagIndex"
               :style="{ '--tag-index': tagIndex }"
             >
               {{ item }}

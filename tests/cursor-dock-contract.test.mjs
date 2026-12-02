@@ -112,7 +112,8 @@ test("a text chip next to the glove names the action or the artwork, from data-c
   assert.match(contact, /data-cursor="Email me"/);
   assert.match(contact, /data-cursor="View GitHub"/);
   assert.match(systems, /data-cursor="View code"/);
-  assert.match(gallery, /data-cursor="Close"/);
+  assert.match(gallery, /closeButton\.dataset\.cursor = ui\.gallery\.closeCue/);
+  assert.match(await readSource("src/i18n/ui.ts"), /closeCue: "Close"/);
 });
 
 test("the Kempo artwork is spelled with an O everywhere", async () => {

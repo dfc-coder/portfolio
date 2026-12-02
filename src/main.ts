@@ -7,8 +7,10 @@ import { mountVisualContinuity } from "./experiences/continuity";
 import { mountGalleryGel } from "./experiences/gallery";
 import { mountGalleryTransition } from "./experiences/gallery-transition";
 import { mountScrollSyncController } from "./experiences/scroll";
+import { watch } from "vue";
 import { lang } from "./i18n/lang";
 import { ui } from "./i18n/ui";
+import { localizedGallery } from "./i18n/content";
 
 import "./styles/theme.css";
 import "./styles/base.css";
@@ -35,9 +37,15 @@ import "./styles/mobile-systems-layout.css";
 import "./styles/i18n-es.css";
 import "./styles/grain.css";
 
-document.documentElement.lang = lang;
-document.title = ui.meta.title;
-document.querySelector('meta[name="description"]')?.setAttribute("content", ui.meta.description);
+// <html lang> drives the Spanish layout rules (i18n-es.css), so it changes in the same step as the text.
+// Registered after ui.ts and content.ts, so their synchronous watchers have already run.
+const syncDocumentLanguage = (next: string) => {
+  document.documentElement.lang = next;
+  document.title = ui.meta.title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", ui.meta.description);
+};
+syncDocumentLanguage(lang.value);
+watch(lang, syncDocumentLanguage, { flush: "sync" });
 document.documentElement.classList.add("creative-hero-pending");
 
 createApp(App).mount("#app");
@@ -53,7 +61,7 @@ void document.fonts.ready.then(() => {
       mountSystemsExperience();
       // Three.js (~116 KB gzipped) is only the atmosphere behind the hero: load it after first paint.
       void import("./graphics/stageGraphics").then(({ mountStageGraphics }) => mountStageGraphics());
-      mountGalleryGel();
+      mountGalleryGel(localizedGallery);
       mountGalleryTransition();
     });
   });

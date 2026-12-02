@@ -1,7 +1,11 @@
+import { shallowReactive, watch } from "vue";
+import { galleryItems, type GalleryItem } from "../experiences/gallery";
 import type { SystemProject } from "../experiences/systems-projects";
 import { systemsProjects } from "../experiences/systems-projects";
 import { experiences, type Experience } from "../experiences/trajectory-data";
-import { lang } from "./lang";
+import { lang, type Lang } from "./lang";
+import { galleryEs } from "./gallery-es";
+import { translateTerm } from "./terms";
 
 // The data modules stay in English (single source, pure data). Spanish only replaces the prose;
 // ids, graphs, stacks, repositories and focus keywords are technical and stay as they are.
@@ -119,12 +123,42 @@ const experiencesEs: ExperienceCopy[] = [
   },
 ];
 
-export const localizedProjects: SystemProject[] =
-  lang === "es"
-    ? systemsProjects.map((project) => ({ ...project, ...projectsEs[project.id] }))
-    : systemsProjects;
+// Diagram labels and technology chips are translated by dictionary (terms.ts); ids and geometry are
+// untouched, so a Spanish diagram is the same drawing with different words.
+const relabel = <T extends { label?: string }>(items: T[]): T[] =>
+  items.map((item) => (item.label ? { ...item, label: translateTerm(item.label) } : item));
 
-export const localizedExperiences: Experience[] =
-  lang === "es"
+const translateProject = (project: SystemProject): SystemProject => ({
+  ...project,
+  ...projectsEs[project.id],
+  stack: project.stack.map(translateTerm),
+  graph: { nodes: relabel(project.graph.nodes), edges: relabel(project.graph.edges) },
+  iso: project.iso && { nodes: relabel(project.iso.nodes), edges: relabel(project.iso.edges) },
+});
+
+const galleryFor = (to: Lang): GalleryItem[] =>
+  to === "es" ? galleryItems.map((item, index) => ({ ...item, ...galleryEs[index] })) : galleryItems;
+
+const projectsFor = (to: Lang): SystemProject[] =>
+  to === "es" ? systemsProjects.map(translateProject) : systemsProjects;
+
+const experiencesFor = (to: Lang): Experience[] =>
+  to === "es"
     ? experiences.map((experience, index) => ({ ...experience, ...experiencesEs[index] }))
     : experiences;
+
+// Shallow: an entry is replaced as a whole, so lists keyed by `id` patch their DOM in place.
+// The arrays are copies: the English source arrays must never be mutated by the language switch.
+export const localizedProjects = shallowReactive<SystemProject[]>([...projectsFor(lang.value)]);
+export const localizedExperiences = shallowReactive<Experience[]>([...experiencesFor(lang.value)]);
+export const localizedGallery = shallowReactive<GalleryItem[]>([...galleryFor(lang.value)]);
+
+watch(
+  lang,
+  (next) => {
+    localizedProjects.splice(0, localizedProjects.length, ...projectsFor(next));
+    localizedExperiences.splice(0, localizedExperiences.length, ...experiencesFor(next));
+    localizedGallery.splice(0, localizedGallery.length, ...galleryFor(next));
+  },
+  { flush: "sync" },
+);
