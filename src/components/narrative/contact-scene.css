@@ -88,6 +88,31 @@
   transition: transform .35s cubic-bezier(.2, .8, .2, 1), color var(--motion-fast) ease;
 }
 
+.contact-scene__list a.contact-scene__download {
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font: 500 1rem/1 var(--font-info);
+  transition:
+    color var(--motion-short) ease,
+    background var(--motion-short) ease,
+    border-color var(--motion-short) ease,
+    box-shadow var(--motion-short) ease;
+}
+
+.contact-scene__list a.contact-scene__download:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent),
+    0 8px 22px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.contact-scene__list a.contact-scene__download:hover i {
+  transform: translateY(3px);
+}
+
 .contact-scene__list a.contact-scene__primary {
   font: var(--w-bold) clamp(1.35rem, 2.6vw, 2.4rem)/1.1 var(--font-title);
   letter-spacing: var(--track-snug);

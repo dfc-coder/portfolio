@@ -26,6 +26,23 @@ import { ui } from "../../i18n/ui";
             github.com/dfc-coder <i aria-hidden="true">↗</i>
           </a>
         </li>
+        <li>
+          <span>{{ ui.contact.linkedin }}</span>
+          <a :href="contact.linkedin" rel="noopener noreferrer" target="_blank" :data-cursor="ui.contact.viewLinkedIn">
+            linkedin.com/in/software-engineer-diegocano <i aria-hidden="true">↗</i>
+          </a>
+        </li>
+        <li>
+          <span>{{ ui.contact.cvLabel }}</span>
+          <a
+            class="contact-scene__download"
+            href="/downloads/diego-cano-cv.pdf"
+            download="Diego-Fernando-Cano-CV.pdf"
+            :data-cursor="ui.contact.downloadCv"
+          >
+            {{ ui.contact.downloadCv }} <i aria-hidden="true">↓</i>
+          </a>
+        </li>
       </ul>
     </div>
   </section>

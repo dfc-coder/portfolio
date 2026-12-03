@@ -2,4 +2,5 @@
 export const contact = {
   email: "diegocanomera@gmail.com",
   github: "https://github.com/dfc-coder",
+  linkedin: "https://www.linkedin.com/in/software-engineer-diegocano/",
 } as const;

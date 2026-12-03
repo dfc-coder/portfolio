@@ -37,13 +37,30 @@ test("final scene is a contact closing built from the CV, with real destinations
 
   assert.match(data, /email: "diegocanomera@gmail\.com"/);
   assert.match(data, /github: "https:\/\/github\.com\/dfc-coder"/);
+  assert.match(data, /linkedin: "https:\/\/www\.linkedin\.com\/in\/software-engineer-diegocano\//);
   assert.doesNotMatch(`${data}${contact}`, /repos|CODE/, "repositories live in Systems, not Contact");
-  assert.doesNotMatch(`${data}${contact}`, /tel:|\+54|linkedin/i, "phone and unverified profiles stay out of the page");
+  assert.doesNotMatch(`${data}${contact}`, /tel:|\+54/i, "phone stays out of the page");
 
   assert.match(portfolio, /<ContactScene\s*\/>/);
   assert.match(contact, /<h2 class="ref-marker">[\s\S]*05[\s\S]*CONTACT/);
   assert.match(contact, /mailto:\$\{contact\.email\}/);
   assert.equal((contact.match(/target="_blank"/g) ?? []).length, (contact.match(/rel="noopener noreferrer"/g) ?? []).length);
+  assert.match(contact, /:href="contact\.linkedin"/);
+  assert.match(contact, /<span>LINKEDIN<\/span>/);
+  assert.match(portfolio, /:href="contact\.linkedin"/);
+  assert.match(contact, /href="\/downloads\/diego-cano-cv\.pdf"/);
+  assert.match(contact, /download="Diego-Fernando-Cano-CV\.pdf"/);
+  assert.match(contact, /Download CV \(PDF\)/);
+  const copy = await read("src/i18n/ui.ts");
+  assert.match(copy, /downloadCv: "Download CV \(PDF\)"/);
+  assert.match(copy, /downloadCv: "Descargar CV \(PDF\)"/);
+  assert.match(await read("netlify.toml"), /Content-Disposition\s*=\s*'attachment; filename="Diego-Fernando-Cano-CV\.pdf"'/);
+  const styles = await read("src/components/narrative/contact-scene.css");
+  assert.match(styles, /\.contact-scene__list a\.contact-scene__download\s*\{[^}]*border-radius:\s*999px/s);
+  assert.match(styles, /\.contact-scene__list a\.contact-scene__download:hover\s*\{[^}]*border-color:\s*var\(--color-accent\)/s);
+  assert.match(styles, /\.contact-scene__list a\.contact-scene__download:hover\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--color-accent\) 18%, transparent\)/s);
+  assert.match(styles, /\.contact-scene__list a\.contact-scene__download:hover\s*\{[^}]*box-shadow:[\s\S]*var\(--color-accent\) 28%, transparent/s);
+  await access(resolve(root, "public/downloads/diego-cano-cv.pdf"));
   assert.match(portfolio, /<strong>Contact<\/strong>/);
   assert.doesNotMatch(portfolio, /<strong>Agent<\/strong>/);
 });
@@ -63,6 +80,9 @@ test("accessible fallback index also offers the contact destinations", async () 
 
   assert.match(fallback, /<h2>Contact<\/h2>/);
   assert.match(fallback, /mailto:\$\{contact\.email\}/);
+  assert.match(fallback, /:href="contact\.linkedin"/);
+  assert.match(fallback, /href="\/downloads\/diego-cano-cv\.pdf"/);
+  assert.match(fallback, /download="Diego-Fernando-Cano-CV\.pdf"/);
 });
 
 test("repositories are linked from the system they belong to", async () => {

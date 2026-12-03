@@ -200,6 +200,12 @@ const leaveTextMode = () => switchVersion(false);
         <p>
           <a :href="contact.github" rel="noopener noreferrer">{{ contact.github.replace("https://", "") }}</a>
         </p>
+        <p>
+          <a :href="contact.linkedin" rel="noopener noreferrer">{{ contact.linkedin.replace("https://www.", "") }}</a>
+        </p>
+        <p>
+          <a href="/downloads/diego-cano-cv.pdf" download="Diego-Fernando-Cano-CV.pdf">{{ ui.contact.downloadCv }}</a>
+        </p>
       </div>
 
       <div id="ref-archive" class="ref-fallback-art">

@@ -77,8 +77,12 @@ export type UiCopy = {
     lede: string;
     email: string;
     github: string;
+    linkedin: string;
+    cvLabel: string;
+    downloadCv: string;
     writeMe: string;
     viewGithub: string;
+    viewLinkedIn: string;
   };
   text: {
     aria: string;
@@ -200,8 +204,12 @@ const en: UiCopy = {
     lede: "RAG, agents and local-first tools for finance and banking. Tell me the problem and we'll find the solution together.",
     email: "EMAIL",
     github: "GITHUB",
+    linkedin: "LINKEDIN",
+    cvLabel: "CV",
+    downloadCv: "Download CV (PDF)",
     writeMe: "Email me",
     viewGithub: "View GitHub",
+    viewLinkedIn: "View LinkedIn",
   },
   text: {
     aria: "Text version",
@@ -324,8 +332,12 @@ const es: UiCopy = {
     lede: "RAG, agentes y herramientas local-first para finanzas y banca. Cuéntame el problema y encontraremos la solución juntos.",
     email: "CORREO",
     github: "GITHUB",
+    linkedin: "LINKEDIN",
+    cvLabel: "CV",
+    downloadCv: "Descargar CV (PDF)",
     writeMe: "Escríbeme",
     viewGithub: "Ver GitHub",
+    viewLinkedIn: "Ver LinkedIn",
   },
   text: {
     aria: "Versión de texto",
