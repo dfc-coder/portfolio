@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "test:visual": "node --test tests/system-graph-contract.test.mjs tests/trajectory-data-contract.test.mjs tests/systems-visual-contract.test.mjs tests/portfolio-design-contract.test.mjs tests/contact-section-contract.test.mjs tests/accessibility-contract.test.mjs tests/readability-contract.test.mjs tests/iso-scene-contract.test.mjs tests/section-transition-contract.test.mjs tests/cursor-dock-contract.test.mjs tests/copy-contract.test.mjs tests/polish-contract.test.mjs",
+    "test:visual": "node --test tests/system-graph-contract.test.mjs tests/trajectory-data-contract.test.mjs tests/systems-visual-contract.test.mjs tests/portfolio-design-contract.test.mjs tests/contact-section-contract.test.mjs tests/accessibility-contract.test.mjs tests/readability-contract.test.mjs tests/iso-scene-contract.test.mjs tests/section-transition-contract.test.mjs tests/cursor-dock-contract.test.mjs tests/copy-contract.test.mjs tests/polish-contract.test.mjs tests/optimize-images.test.mjs",
+    "optimize:images": "node scripts/optimize-images.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

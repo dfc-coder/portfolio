@@ -119,7 +119,7 @@ test("a text chip next to the glove names the action or the artwork, from data-c
 test("the Kempo artwork is spelled with an O everywhere", async () => {
   const gallery = await read("src/experiences/gallery.ts");
 
-  assert.match(gallery, /src: "\/studio\/kempo\.png"[\s\S]*?title: "Kempo"/);
+  assert.match(gallery, /src: "\/studio\/kempo\.webp"[\s\S]*?title: "Kempo"/);
   assert.doesNotMatch(gallery, /kempu/i);
 });
 

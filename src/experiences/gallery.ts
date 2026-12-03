@@ -42,7 +42,7 @@ export const galleryImageSrcSet = (
 
 export const galleryItems: GalleryItem[] = [
   {
-    src: "/studio/bench-detail.png",
+    src: "/studio/bench-detail.webp",
     title: "Bench Detail",
     type: "Furniture / Detail Study",
     description:
@@ -50,7 +50,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Close-up of a timber bench showing joinery and leather seating detail.",
   },
   {
-    src: "/studio/mortar.png",
+    src: "/studio/mortar.webp",
     title: "Mortar & Pestle",
     type: "Object / Material Study",
     description:
@@ -58,7 +58,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Stone mortar and timber pestle presented as a material study.",
   },
   {
-    src: "/studio/radios.png",
+    src: "/studio/radios.webp",
     title: "Portable Radio Series",
     type: "Product / CMF Study",
     description:
@@ -66,7 +66,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Series of portable radios with varied colours, materials and physical controls.",
   },
   {
-    src: "/studio/bench.png",
+    src: "/studio/bench.webp",
     title: "Timber Bench",
     type: "Furniture / Seating Study",
     description:
@@ -74,7 +74,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Minimal timber bench with a continuous upholstered seat.",
   },
   {
-    src: "/studio/lounge-mint.png",
+    src: "/studio/lounge-mint.webp",
     title: "Mint Lounge Chair",
     type: "Furniture / Seating Study",
     description:
@@ -90,7 +90,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Interior scene with two lounge chairs under a dark arch, warm framed artwork and strong leaf shadows across textured green walls.",
   },
   {
-    src: "/studio/interior-blue.png",
+    src: "/studio/interior-blue.webp",
     title: "Blue Interior",
     type: "Interior / Spatial Study",
     description:
@@ -98,7 +98,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Blue interior study with furniture and controlled architectural lighting.",
   },
   {
-    src: "/studio/chairs.png",
+    src: "/studio/chairs.webp",
     title: "Chair Series",
     type: "Furniture / Product Family",
     description:
@@ -106,7 +106,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Series of chairs sharing a common structural language with colour variations.",
   },
   {
-    src: "/studio/kempo.png",
+    src: "/studio/kempo.webp",
     title: "Kempo",
     type: "Brand / Art Direction",
     description:
@@ -114,7 +114,7 @@ export const galleryItems: GalleryItem[] = [
     alt: "Kempo brand composition combining campaign imagery and typography.",
   },
   {
-    src: "/studio/magnolias.png",
+    src: "/studio/magnolias.webp",
     title: "Magnolias",
     type: "Brand / Editorial Identity",
     description:
