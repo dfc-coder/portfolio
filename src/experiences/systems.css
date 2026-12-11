@@ -330,6 +330,8 @@ html.systems-refined-ready .ref-scene--systems {
   gap: 10px;
   min-height: 44px;
   margin-top: 14px;
+  /* .systems-experience is pointer-events: none; the link must opt back in to be clickable. */
+  pointer-events: auto;
   color: var(--color-paper);
   font: 500 var(--t-meta)/1.2 var(--font-info);
   letter-spacing: .06em;

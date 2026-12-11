@@ -161,6 +161,8 @@ test("TDD: Systems template chrome is persistent and project content stays seman
   assert.match(scene, /<h4 class="sr-only">SYSTEM NOTE<\/h4>/);
   assert.match(scene, /<h4 class="sr-only">EVIDENCE<\/h4>/);
   assert.match(scene, /<h4 class="sr-only">IMPLEMENTATION<\/h4>/);
+  assert.match(scene, /:href="project\.repo"[\s\S]*rel="noopener noreferrer"[\s\S]*target="_blank"/);
+  assert.match(systems, /\.systems-project__repo\s*\{[^}]*pointer-events:\s*auto/s);
   assert.match(systems, /\.systems-static-chrome\s*\{/);
   assert.match(systems, /--systems-tail-out/);
 });
