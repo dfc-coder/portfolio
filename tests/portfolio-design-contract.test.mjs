@@ -45,9 +45,11 @@ test("architecture: pnpm remains the only frontend package manager", async () =>
 
   await access(resolve(root, "pnpm-lock.yaml"));
   await absent("package-lock.json");
-  assert.equal(packageJson.packageManager, "pnpm@11.22.0");
+  assert.match(packageJson.packageManager, /^pnpm@12\.29\.0\+sha512\.[a-f0-9]{128}$/);
   assert.match(workspace, /allowBuilds:\s*\n\s*esbuild:\s*true/);
-  assert.ok(packageJson.dependencies.gsap);
+  assert.ok(packageJson.dependencies.motion);
+  assert.equal(packageJson.dependencies.gsap, undefined);
+  assert.equal(packageJson.devDependencies?.gsap, undefined);
   assert.ok(packageJson.dependencies.three);
   assert.ok(packageJson.dependencies.vue);
 });
@@ -70,18 +72,25 @@ test("semantics: visual narrative keeps one h1 and stable chapter headings", asy
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
   const contact = await read("src/components/narrative/ContactScene.vue");
-  const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
+  const fallback = await read("src/components/TextPortfolio.vue");
+  const hero = await read("src/components/narrative/HeroScene.vue");
+  const gallery = await read("src/components/narrative/GalleryScene.vue");
+  const navigation = await read("src/components/PortfolioNavigation.vue");
 
-  const experience = portfolio.slice(0, portfolio.indexOf('<section id="ref-fallback"'));
+  const experience = [portfolio, hero, gallery, navigation].join("\n");
 
   assert.equal((experience.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(portfolio, /<h1 class="ref-hero__title"/);
+  assert.match(portfolio, /<HeroScene\s*\/>/);
+  assert.match(portfolio, /<GalleryScene\s*\/>/);
+  assert.match(portfolio, /<PortfolioNavigation\b/);
+  assert.match(portfolio, /<TextPortfolio\b/);
+  assert.match(hero, /<h1 class="ref-hero__title"/);
   assert.match(header, /<h2 class="narrative-header__heading"/);
   assert.match(trajectory, /<NarrativeHeader[\s\S]*class="trajectory-header"/);
   assert.match(systems, /<NarrativeHeader[\s\S]*class="systems-header"/);
   assert.match(trajectory, /<h3>\{\{ experience\.role \}\}<\/h3>/);
   assert.match(systems, /<h3>\{\{ project\.title \}\}<\/h3>/);
-  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
+  assert.match(gallery, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
   assert.match(contact, /<h2 class="ref-marker">[\s\S]*CONTACT/);
   assert.match(fallback, /<component :is="textMode \? 'h1' : 'p'" class="ref-fallback__title">/, "the text version has its own single h1, only while it is shown");
 });
@@ -98,33 +107,30 @@ test("architecture: runtime anchor headers cannot be removed by visual refactors
   assert.match(systemsRuntime, /querySelector<HTMLElement>\("\.systems-header"\)/);
 });
 
-test("architecture: one GSAP module owns ScrollTrigger registration", async () => {
-  const motion = await read("src/motion/gsap.ts");
-  const scroll = await read("src/experiences/scroll.ts");
-  const hero = await read("src/experiences/hero.ts");
-  const transition = await read("src/experiences/section-transition.ts");
-
-  assert.match(motion, /import gsap from "gsap"/);
-  assert.match(motion, /ScrollTrigger/);
-  assert.match(motion, /gsap\.registerPlugin\(ScrollTrigger\)/);
-  assert.match(scroll, /from "\.\.\/motion\/gsap"/);
-  assert.match(hero, /from "\.\.\/motion\/gsap"/);
-  assert.match(transition, /from "\.\.\/motion\/gsap"/);
-  assert.doesNotMatch(scroll, /from "gsap(?:\/ScrollTrigger)?"/);
-  assert.doesNotMatch(hero, /from "gsap"/);
+test("architecture: animation modules use Motion without a GSAP compatibility layer", async () => {
+  await absent("src/motion/gsap.ts");
+  for (const name of ["scroll", "hero", "gallery", "section-transition", "cursor"]) {
+    const source = await read(`src/experiences/${name}.ts`);
+    assert.match(source, /from "motion"/);
+    assert.doesNotMatch(source, /from "[^"\n]*gsap|ScrollTrigger/);
+  }
 });
 
-test("architecture: GSAP ScrollTrigger is the single physical scroll owner", async () => {
+test("architecture: Motion tracks the single physical scroll owner", async () => {
   const component = await read("src/components/PortfolioExperience.vue");
   const scroll = await read("src/experiences/scroll.ts");
   const gallery = await read("src/experiences/gallery.ts");
 
   assert.doesNotMatch(component, /ScrollTrigger|addEventListener\("wheel"/);
   assert.doesNotMatch(gallery, /addEventListener\("wheel"|scrollToNode|WHEEL_EXIT_LOCK/);
-  assert.match(scroll, /ScrollTrigger\.create/);
+  assert.match(scroll, /const stopTracking = scroll\(/);
+  assert.match(scroll, /offset: \["start start", "end end"\]/);
+  assert.match(scroll, /stopTracking\(\)/);
+  assert.match(scroll, /refreshScroll\(\)/);
   assert.match(scroll, /mapPhysicalProgressToVirtualProgress/);
   assert.match(scroll, /narrativeRuntime\.publish/);
-  assert.match(scroll, /gsap\.to\(scrollProxy/);
+  assert.match(scroll, /animate\(scrollY, destination/);
+  assert.match(scroll, /scrollTween\?\.stop\(\)/);
   assert.doesNotMatch(scroll, /requestAnimationFrame\(runSmoothScroll\)/);
 });
 
@@ -180,7 +186,8 @@ test("architecture: persistent Three stage owns WebGL; the menu transition is pl
 
   assert.match(transition, /document\.body\.append\(overlay\)/);
   assert.doesNotMatch(transition, /getContext|WebGL|fragmentShader/);
-  assert.match(transition, /gsap\s*\.timeline/);
+  assert.match(transition, /const cover = animate\(/);
+  assert.match(transition, /const reveal = animate\(/);
   assert.doesNotMatch(transition, /requestAnimationFrame/);
   assert.match(continuity, /\.ref-navigation-transition\.is-active/);
 });
@@ -189,7 +196,7 @@ test("architecture: section titles share one register without changing component
   const bridges = await read("src/styles/chapter-bridges.css");
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/narrative/GalleryScene.vue");
   const contact = await read("src/components/narrative/ContactScene.vue");
 
   assert.match(bridges, /Persistent section chrome/);
@@ -228,7 +235,7 @@ test("architecture: continuity no longer owns an animation loop", async () => {
 });
 
 test("architecture: Gallery remains isolated outside its active scene", async () => {
-  const component = await read("src/components/PortfolioExperience.vue");
+  const component = await read("src/components/narrative/GalleryScene.vue");
   const scrollCss = await read("src/experiences/scroll.css");
   const gallery = await read("src/experiences/gallery.ts");
 

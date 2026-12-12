@@ -201,7 +201,7 @@ test("TDD: WebGL renderer adapts work to scene and interaction", async () => {
   assert.match(graphics, /setPixelRatio\(Math\.min\(window\.devicePixelRatio \|\| 1, dprCap\)\)/);
 });
 
-test("TDD: menu transition is a DOM plate driven by shared GSAP", async () => {
+test("TDD: menu transition is a DOM plate driven by Motion", async () => {
   const graphics = await read("src/graphics/stageGraphics.ts");
   const transition = await read("src/experiences/section-transition.ts");
   const continuityCss = await read("src/experiences/continuity.css");
@@ -209,7 +209,8 @@ test("TDD: menu transition is a DOM plate driven by shared GSAP", async () => {
   assert.equal((graphics.match(/new THREE\.WebGLRenderer/g) ?? []).length, 1);
   assert.match(transition, /document\.body\.append\(overlay\)/);
   assert.doesNotMatch(transition, /getContext|WebGL/);
-  assert.match(transition, /gsap\s*\.timeline/);
+  assert.match(transition, /const cover = animate\(/);
+  assert.match(transition, /const reveal = animate\(/);
   assert.doesNotMatch(transition, /setStageTransition|requestAnimationFrame/);
   assert.match(continuityCss, /\.ref-navigation-transition\.is-active/);
 });

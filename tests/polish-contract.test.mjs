@@ -26,7 +26,7 @@ test("crawlers and no-JS visitors get a real page, share cards and an icon", asy
 });
 
 test("only one h1 is exposed at a time", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/TextPortfolio.vue");
   assert.match(portfolio, /<component :is="textMode \? 'h1' : 'p'" class="ref-fallback__title">/);
 });
 
@@ -36,8 +36,10 @@ test("the heavy WebGL atmosphere loads after first paint, and gallery images fal
   assert.match(main, /import\("\.\/graphics\/stageGraphics"\)/);
   const gallery = await read("src/experiences/gallery.ts");
   assert.match(gallery, /export const showOriginalOnError/);
-  const portfolio = await read("src/components/PortfolioExperience.vue");
-  assert.equal((portfolio.match(/@error="showOriginalOnError\(/g) ?? []).length, 3);
+  const galleryScene = await read("src/components/narrative/GalleryScene.vue");
+  const textPortfolio = await read("src/components/TextPortfolio.vue");
+  assert.equal((galleryScene.match(/@error="showOriginalOnError\(/g) ?? []).length, 2);
+  assert.equal((textPortfolio.match(/@error="showOriginalOnError\(/g) ?? []).length, 1);
 });
 
 test("only the system in front can take focus, and it marks itself for the signal", async () => {
@@ -105,6 +107,10 @@ test("Trajectory and Systems share one rail: buttons that hand off to their entr
   for (const runtime of ["systems", "trajectory"]) {
     const source = await read(`src/experiences/${runtime}.ts`);
     assert.match(source, /syncRailState\(/);
+    if (runtime === "systems") {
+      // The reveal stays at 1 after Systems fades out, so it can't gate input by itself.
+      assert.match(source, /syncRailState\([^;]*\.scene === "systems" &&/);
+    }
     assert.match(source, /registerRailHandoff\("/);
     assert.match(source, /offsetOf\(index, /);
   }

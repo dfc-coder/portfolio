@@ -448,7 +448,12 @@ export const mountSystemsExperience = () => {
       (1 - latestChapterState.headerReveal)
     ).toFixed(2)}px, 0)`;
     axis.style.opacity = latestChapterState.axisReveal.toFixed(5);
-    syncRailState(axis, axisItems, targetProjectPosition, latestChapterState.axisReveal >= 0.5);
+    syncRailState(
+      axis,
+      axisItems,
+      targetProjectPosition,
+      runtimeState.scene === "systems" && latestChapterState.axisReveal >= 0.5,
+    );
 
     requestParallaxRender();
   };

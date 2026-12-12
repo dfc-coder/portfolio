@@ -1,17 +1,23 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import vueDevTools from "vite-plugin-vue-devtools";
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), vueDevTools()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (id.includes("/three/")) return "three";
-          if (id.includes("/gsap/")) return "gsap";
-          if (id.includes("/vue/") || id.includes("/@vue/")) return "vue";
-          return "vendor";
+        codeSplitting: {
+          groups: [
+            {
+              name: "three",
+              test: /node_modules\/three\//,
+            },
+            {
+              name: "vue",
+              test: /node_modules\/(?:vue|@vue)\//,
+            },
+          ],
         },
       },
     },

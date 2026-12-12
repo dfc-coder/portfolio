@@ -1,5 +1,6 @@
 import { watch } from "vue";
-import { gsap } from "../motion/gsap";
+import { animate } from "motion";
+import { quartOut, sineInOut } from "../motion/easing";
 import { lang } from "../i18n/lang";
 import { ui } from "../i18n/ui";
 
@@ -167,7 +168,7 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   const inkNoise = inkSvg.querySelector<SVGElement>("#ref-gallery-ink-noise");
   const inkDisplacement = inkSvg.querySelector<SVGElement>("#ref-gallery-ink-displacement");
   const inkState = { scale: 0, frequency: 0.012 };
-  let inkTween: ReturnType<typeof gsap.timeline> | null = null;
+  let inkTween: ReturnType<typeof animate> | null = null;
   const updateInkFilter = () => {
     inkNoise?.setAttribute(
       "baseFrequency",
@@ -177,22 +178,32 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   };
   const pulseInk = (strength: number) => {
     if (!inkNoise || !inkDisplacement) return;
-    inkTween?.kill();
+    inkTween?.stop();
     inkState.scale = 0;
     inkState.frequency = 0.012;
     updateInkFilter();
-    inkTween = gsap.timeline({
-      onUpdate: updateInkFilter,
-      onComplete: () => {
-        inkState.scale = 0;
-        inkState.frequency = 0.012;
+    const rise = 0.22;
+    const fall = 0.72;
+    const tween = animate(0, rise + fall, {
+      duration: rise + fall,
+      ease: "linear",
+      onUpdate: (elapsed) => {
+        const amount = elapsed <= rise
+          ? quartOut(clamp(elapsed / rise, 0, 1))
+          : 1 - sineInOut(clamp((elapsed - rise) / fall, 0, 1));
+        inkState.scale = strength * amount;
+        inkState.frequency = 0.012 + (0.042 - 0.012) * amount;
         updateInkFilter();
-        inkTween = null;
       },
     });
-    inkTween
-      .to(inkState, { scale: strength, frequency: 0.042, duration: 0.22, ease: "power3.out" })
-      .to(inkState, { scale: 0, frequency: 0.012, duration: 0.72, ease: "sine.inOut" });
+    inkTween = tween;
+    void tween.then(() => {
+      if (inkTween !== tween) return;
+      inkState.scale = 0;
+      inkState.frequency = 0.012;
+      updateInkFilter();
+      inkTween = null;
+    });
   };
   const onCardPointerEnter = () => pulseInk(24);
   const onCardPointerLeave = () => pulseInk(12);
@@ -268,7 +279,7 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   let pointerY = innerHeight * 0.5;
   let lastPointerTime = 0;
   let lastRippleTime = 0;
-  let pointerRippleTimeline: ReturnType<typeof gsap.timeline> | null = null;
+  let pointerRippleTimeline: ReturnType<typeof animate> | null = null;
   let cardMetrics: CardMetric[] = [];
 
   const galleryIsVisible = () => stage.dataset.scene === "gallery";
@@ -306,7 +317,7 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   const openFocus = (index: number) => {
     if (!galleryIsVisible()) return;
 
-    pointerRippleTimeline?.kill();
+    pointerRippleTimeline?.stop();
     pointerRippleTimeline = null;
     cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
     setSelected(index);
@@ -377,29 +388,39 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   const triggerPointerRipple = (x: number, y: number, speed: number) => {
     if (cardMetrics.length !== cards.length) measureCards();
 
-    pointerRippleTimeline?.kill();
+    pointerRippleTimeline?.stop();
     cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
     const peak = clamp((speed - 0.9) * 0.016, 0.018, 0.05);
-    const amplitudes = cards.map((card, index) => ({
-      card,
-      metric: cardMetrics[index],
-      value: { scale: 0 },
-    }));
-    pointerRippleTimeline = gsap.timeline({
-      onComplete: () => {
-        cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
-        pointerRippleTimeline = null;
+    const rise = 0.18;
+    const fall = 0.55;
+    const waves = cards.flatMap((card, index) => {
+      const metric = cardMetrics[index];
+      if (!metric) return [];
+      return [{
+        card,
+        delay: clamp(Math.hypot(x - metric.centerX, y - metric.centerY) / 1900, 0, 0.42),
+        amplitude: peak * metric.depth,
+      }];
+    });
+    const duration = Math.max(0, ...waves.map(({ delay }) => delay)) + rise + fall;
+    const tween = animate(0, duration, {
+      duration,
+      ease: "linear",
+      onUpdate: (elapsed) => {
+        for (const { card, delay, amplitude } of waves) {
+          const local = elapsed - delay;
+          const amount = local <= rise
+            ? quartOut(clamp(local / rise, 0, 1))
+            : 1 - sineInOut(clamp((local - rise) / fall, 0, 1));
+          card.style.setProperty("--gel-wave", (amplitude * amount).toFixed(4));
+        }
       },
     });
-
-    amplitudes.forEach(({ card, metric, value }) => {
-      if (!metric) return;
-      const delay = clamp(Math.hypot(x - metric.centerX, y - metric.centerY) / 1900, 0, 0.42);
-      const syncScale = () => card.style.setProperty("--gel-wave", value.scale.toFixed(4));
-      const amplitude = peak * metric.depth;
-      pointerRippleTimeline
-        ?.to(value, { scale: amplitude, duration: 0.18, ease: "power3.out", onUpdate: syncScale }, delay)
-        .to(value, { scale: 0, duration: 0.55, ease: "sine.inOut", onUpdate: syncScale }, delay + 0.18);
+    pointerRippleTimeline = tween;
+    void tween.then(() => {
+      if (pointerRippleTimeline !== tween) return;
+      cards.forEach((card) => card.style.setProperty("--gel-wave", "0"));
+      pointerRippleTimeline = null;
     });
   };
 
@@ -463,8 +484,10 @@ export const mountGalleryGel = (items: readonly GalleryItem[] = galleryItems) =>
   return () => {
     if (pointerFrame !== 0) cancelAnimationFrame(pointerFrame);
     stopCopySync();
-    inkTween?.kill();
-    pointerRippleTimeline?.kill();
+    inkTween?.stop();
+    pointerRippleTimeline?.stop();
+    inkTween = null;
+    pointerRippleTimeline = null;
     inkSvg.remove();
     gallery.removeEventListener("click", onGalleryClick, true);
     focus.removeEventListener("pointerdown", onFocusPointerDown);

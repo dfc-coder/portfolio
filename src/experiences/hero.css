@@ -105,7 +105,7 @@
   z-index: 6;
   top: auto;
   bottom: 18px;
-  /* Centred with auto margins, not translate: the intro animation (GSAP) bakes any CSS translate
+  /* Centred with auto margins, not translate: the intro animation bakes any CSS translate
      into its own transform, and the chapter styles then added a second -50% (a 5px jump). */
   left: 0;
   right: 0;

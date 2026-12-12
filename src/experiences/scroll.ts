@@ -1,4 +1,5 @@
-import { gsap, ScrollTrigger } from "../motion/gsap";
+import { animate, scroll } from "motion";
+import { quartOut } from "../motion/easing";
 import { transitionSectionNavigation } from "./continuity";
 import { narrativeModel, type NarrativeModel } from "./narrative-model";
 import { narrativeRuntime, type NarrativeScene } from "./narrative-runtime";
@@ -169,35 +170,38 @@ export const mountScrollSyncController = () => {
     });
   };
 
-  const scrollProxy = { y: scrollY };
   let targetScrollY = scrollY;
-  let scrollTween: ReturnType<typeof gsap.to> | null = null;
-
-  const maxScrollY = () =>
-    Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  let scrollTween: ReturnType<typeof animate> | null = null;
+  const maxScrollY = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const physicalProgress = () => clamp01(-track.getBoundingClientRect().top / Math.max(1, track.offsetHeight - innerHeight));
+  const refreshScroll = () => {
+    if (!portfolio.classList.contains("is-text-mode")) applyState(physicalProgress());
+  };
 
   const stopSmoothScroll = () => {
-    scrollTween?.kill();
+    scrollTween?.stop();
     scrollTween = null;
-    scrollProxy.y = scrollY;
     targetScrollY = scrollY;
   };
 
   const smoothTo = (top: number) => {
     targetScrollY = clamp(top, 0, maxScrollY());
-    scrollTween?.kill();
-    scrollProxy.y = scrollY;
-    scrollTween = gsap.to(scrollProxy, {
-      y: targetScrollY,
+    scrollTween?.stop();
+    const destination = targetScrollY;
+    if (Math.abs(destination - scrollY) < 0.5) {
+      scrollTween = null;
+      return;
+    }
+    const tween = animate(scrollY, destination, {
       duration: 0.34,
-      ease: "power3.out",
-      overwrite: true,
-      onUpdate: () => scrollTo(0, scrollProxy.y),
-      onComplete: () => {
-        scrollTo(0, targetScrollY);
-        scrollProxy.y = targetScrollY;
-        scrollTween = null;
-      },
+      ease: quartOut,
+      onUpdate: (y) => scrollTo(0, y),
+    });
+    scrollTween = tween;
+    void tween.then(() => {
+      if (scrollTween !== tween) return;
+      scrollTo(0, destination);
+      scrollTween = null;
     });
   };
 
@@ -217,7 +221,7 @@ export const mountScrollSyncController = () => {
     const target = physicalNodeTop(node);
     scrollTo({ top: target.top, behavior: "auto" });
     applyState(target.progress);
-    ScrollTrigger.update();
+    refreshScroll();
   };
 
   const indexButtons = Array.from(
@@ -255,7 +259,7 @@ export const mountScrollSyncController = () => {
 
     event.preventDefault();
     stopSmoothScroll();
-    const currentNode = trigger.progress * model.physicalLastNode;
+    const currentNode = physicalProgress() * model.physicalLastNode;
     const direction = node >= currentNode ? 1 : -1;
 
     // Already there: nothing to transition.
@@ -285,7 +289,7 @@ export const mountScrollSyncController = () => {
 
     event.preventDefault();
     const node = first + index;
-    if (Math.abs(node - trigger.progress * model.physicalLastNode) < 0.05) return;
+    if (Math.abs(node - physicalProgress() * model.physicalLastNode) < 0.05) return;
     // One handoff at a time: a second click mid-way would have to snap the first.
     if (document.documentElement.classList.contains(HANDOFF_CLASS)) return;
 
@@ -325,7 +329,6 @@ export const mountScrollSyncController = () => {
 
   const onNativeScroll = () => {
     if (scrollTween) return;
-    scrollProxy.y = scrollY;
     targetScrollY = scrollY;
   };
 
@@ -339,19 +342,15 @@ export const mountScrollSyncController = () => {
     }
   };
 
-  const trigger = ScrollTrigger.create({
-    trigger: track,
-    start: "top top",
-    end: "bottom bottom",
-    invalidateOnRefresh: true,
-    onUpdate: (self) => applyState(self.progress),
-    onRefresh: (self) => applyState(self.progress),
-  });
-
-  const onCompactChange = () => {
-    applyState(trigger.progress);
-    ScrollTrigger.refresh();
+  const stopTracking = scroll((progress) => {
+    if (!portfolio.classList.contains("is-text-mode")) applyState(progress);
+  }, { target: track, offset: ["start start", "end end"] });
+  const onResize = () => {
+    stopSmoothScroll();
+    refreshScroll();
   };
+  const onCompactChange = refreshScroll;
+  addEventListener("resize", onResize, { passive: true });
 
   compactQuery.addEventListener("change", onCompactChange);
   addEventListener("click", onNavigationClick, true);
@@ -361,11 +360,11 @@ export const mountScrollSyncController = () => {
   addEventListener("keydown", onNativeNavigation);
   addEventListener("pointerdown", stopSmoothScroll, { passive: true });
 
-  applyState(trigger.progress);
-  ScrollTrigger.refresh();
+  refreshScroll();
 
   return () => {
-    trigger.kill();
+    stopTracking();
+    removeEventListener("resize", onResize);
     stopSmoothScroll();
     compactQuery.removeEventListener("change", onCompactChange);
     removeEventListener("click", onNavigationClick, true);

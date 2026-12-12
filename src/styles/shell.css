@@ -272,11 +272,12 @@ html:not(.has-custom-cursor) .ref-index button:not([aria-current="location"]):ho
 .ref-fallback__title {
   margin: 18px 0 0;
   font-family: var(--font-title);
-  font-size: clamp(4rem, 10vw, 10rem);
-  line-height: .84;
+  font-size: clamp(1.5rem, 7.5vw, 7rem);
+  line-height: .95;
   letter-spacing: -.04em;
   font-weight: 700;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .ref-fallback h2 {
@@ -295,7 +296,7 @@ html:not(.has-custom-cursor) .ref-index button:not([aria-current="location"]):ho
   font-size: 2rem;
 }
 
-.ref-fallback p {
+.ref-fallback > div p {
   max-width: 700px;
   color: #57534d;
   line-height: 1.55;
@@ -415,6 +416,7 @@ html:not(.has-custom-cursor) .ref-index button:not([aria-current="location"]):ho
 }
 
 .ref-fallback > header nav a,
+.ref-fallback__lang,
 .ref-fallback__return {
   min-height: 44px;
   display: inline-flex;
@@ -435,6 +437,7 @@ html:not(.has-custom-cursor) .ref-index button:not([aria-current="location"]):ho
 }
 
 .ref-fallback a:focus-visible,
+.ref-fallback__lang:focus-visible,
 .ref-fallback__return:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;

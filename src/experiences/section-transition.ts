@@ -1,4 +1,5 @@
-import { gsap } from "../motion/gsap";
+import { animate } from "motion";
+import { quartIn, quartInOut, quartOut } from "../motion/easing";
 
 const COVER_SECONDS = 0.34;
 const TITLE_IN_AT = 0.12;
@@ -47,7 +48,7 @@ export const mountSectionTransition = (_portfolio: HTMLElement) => {
   const title = titleWrap.firstElementChild as HTMLElement;
 
   const root = document.documentElement;
-  let timeline: ReturnType<typeof gsap.timeline> | null = null;
+  let timeline: ReturnType<typeof animate> | null = null;
   let active = false;
   let pendingCommit: NavigationCommit | null = null;
 
@@ -81,37 +82,48 @@ export const mountSectionTransition = (_portfolio: HTMLElement) => {
     overlay.classList.add("is-active");
     root.classList.add("is-section-transitioning", "is-section-covering");
 
-    gsap.set(plate, { yPercent: 100 * dir });
-    gsap.set(title, { yPercent: 115 });
-    gsap.set(indexEl, { autoAlpha: 0 });
+    plate.style.transform = `translateY(${100 * dir}%)`;
+    title.style.transform = "translateY(115%)";
+    indexEl.style.opacity = "0";
+    indexEl.style.visibility = "visible";
 
-    timeline?.kill();
-    timeline = gsap
-      .timeline({ onComplete: finish })
-      .to(plate, { yPercent: 0, duration: COVER_SECONDS, ease: "power3.inOut" })
-      .to(indexEl, { autoAlpha: 1, duration: 0.2, ease: "none" }, TITLE_IN_AT)
-      .to(
-        title,
-        { yPercent: 0, duration: TITLE_IN_SECONDS, ease: "power3.out" },
-        TITLE_IN_AT,
-      )
-      .add(commitOnce)
-      .to({}, { duration: COMMIT_HOLD_SECONDS })
-      .add(() => root.classList.remove("is-section-covering"))
-      .to(title, { yPercent: -115, duration: 0.3, ease: "power3.in" })
-      .to(indexEl, { autoAlpha: 0, duration: 0.2, ease: "none" }, "<")
-      .to(
-        plate,
-        { yPercent: -100 * dir, duration: REVEAL_SECONDS, ease: "power3.inOut" },
-        "<0.08",
-      );
+    timeline?.stop();
+    const cover = animate([
+      [plate, { transform: [`translateY(${100 * dir}%)`, "translateY(0%)"] }, { at: 0, duration: COVER_SECONDS, ease: quartInOut }],
+      [indexEl, { opacity: [0, 1] }, { at: TITLE_IN_AT, duration: 0.2, ease: "linear" }],
+      [title, { transform: ["translateY(115%)", "translateY(0%)"] }, { at: TITLE_IN_AT, duration: TITLE_IN_SECONDS, ease: quartOut }],
+    ]);
+    timeline = cover;
+    void cover.then(() => {
+      if (!active || timeline !== cover) return;
+      commitOnce();
+      if (!active || timeline !== cover) return;
+      const hold = animate(0, 1, { duration: COMMIT_HOLD_SECONDS, ease: "linear" });
+      timeline = hold;
+      void hold.then(() => {
+        if (!active || timeline !== hold) return;
+        root.classList.remove("is-section-covering");
+        const reveal = animate([
+          [title, { transform: ["translateY(0%)", "translateY(-115%)"] }, { at: 0, duration: 0.3, ease: quartIn }],
+          [indexEl, { opacity: [1, 0] }, { at: 0, duration: 0.2, ease: "linear" }],
+          [plate, { transform: ["translateY(0%)", `translateY(${-100 * dir}%)`] }, { at: 0.08, duration: REVEAL_SECONDS, ease: quartInOut }],
+        ]);
+        timeline = reveal;
+        void reveal.then(() => {
+          if (!active || timeline !== reveal) return;
+          timeline = null;
+          indexEl.style.visibility = "hidden";
+          finish();
+        });
+      });
+    });
   };
 
   navigationTransition = run;
 
   return {
     destroy: () => {
-      timeline?.kill();
+      timeline?.stop();
       timeline = null;
       navigationTransition = null;
       pendingCommit = null;

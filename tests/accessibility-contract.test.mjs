@@ -7,7 +7,7 @@ import { readSource } from "./helpers/read-source.mjs";
 const read = readSource;
 
 test("section dock is always reachable: a labelled nav with no hidden toggle", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/PortfolioNavigation.vue");
   const dock = portfolio.match(/<nav class="ref-index"[\s\S]*?<\/nav>/)?.[0] ?? "";
 
   assert.match(dock, /aria-label="Portfolio sections"/);
@@ -19,7 +19,7 @@ test("section dock is always reachable: a labelled nav with no hidden toggle", a
 });
 
 test("the header carries only the section dock, no brand pill or progress bar", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/PortfolioNavigation.vue");
   const header = portfolio.match(/<header class="ref-header">[\s\S]*?<\/header>/)?.[0] ?? "";
 
   assert.match(header, /<nav class="ref-index"/);
@@ -30,7 +30,7 @@ test("skip link opens a text version that works with and without reduced motion"
   const portfolio = await read("src/components/PortfolioExperience.vue");
   const shell = await read("src/styles/shell.css");
   const scroll = await read("src/experiences/scroll.ts");
-  const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
+  const fallback = await read("src/components/TextPortfolio.vue");
 
   assert.match(portfolio, /class="ref-skip"[^>]*href="#ref-fallback"[^>]*@click\.prevent="enterTextMode"/);
   assert.match(portfolio, /:class="\{ 'is-text-mode': textMode \}"/);
@@ -48,4 +48,10 @@ test("skip link opens a text version that works with and without reduced motion"
     assert.match(fallback, new RegExp(`href="#${id}"`));
   }
   assert.match(fallback, /@click="leaveTextMode"/);
+});
+
+test("the text version has its own language control with the destination language announced", async () => {
+  const fallback = await read("src/components/TextPortfolio.vue");
+  const nav = fallback.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.match(nav, /<button\b[^>]*type="button"[^>]*:lang="otherLang"[^>]*@click="switchLang\(otherLang\)"[^>]*>\s*Español\s*<\/button>/);
 });

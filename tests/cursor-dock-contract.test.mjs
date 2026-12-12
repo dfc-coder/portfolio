@@ -94,7 +94,7 @@ test("a text chip next to the glove names the action or the artwork, from data-c
   const cursor = await read("src/experiences/cursor.ts");
   const css = await read("src/experiences/continuity.css");
   const gallery = await read("src/experiences/gallery.ts");
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/narrative/GalleryScene.vue");
   const contact = await read("src/components/narrative/ContactScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
 
