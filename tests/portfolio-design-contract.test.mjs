@@ -45,7 +45,7 @@ test("architecture: pnpm remains the only frontend package manager", async () =>
 
   await access(resolve(root, "pnpm-lock.yaml"));
   await absent("package-lock.json");
-  assert.equal(packageJson.packageManager, "pnpm@11.22.0");
+  assert.match(packageJson.packageManager, /^pnpm@12\.29\.0\+sha512\.[a-f0-9]{128}$/);
   assert.match(workspace, /allowBuilds:\s*\n\s*esbuild:\s*true/);
   assert.ok(packageJson.dependencies.gsap);
   assert.ok(packageJson.dependencies.three);
