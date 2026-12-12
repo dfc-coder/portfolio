@@ -1,9 +1,10 @@
-import { gsap } from "../motion/gsap";
+import { animate, motionValue, stagger } from "motion";
+import { quartInOut, quartOut } from "../motion/easing";
 import { ui } from "../i18n/ui";
 
 const HERO_SELECTOR = ".ref-scene--hero";
-const STRUCTURAL_EASE = "power3.inOut";
-const SETTLE_EASE = "power3.out";
+const STRUCTURAL_EASE = quartInOut;
+const SETTLE_EASE = quartOut;
 
 const createOpening = () => {
   const opening = document.createElement("div");
@@ -91,46 +92,21 @@ export const mountHeroExperience = () => {
 
   const { copy: thesisCopy, accent: thesisAccent } = ensureThesisParts(thesis);
 
-  gsap.killTweensOf([
-    ...heroWords,
-    ...heroInitials,
-    ...heroTails,
-    meta,
-    thesis,
-    thesisCopy,
-    thesisAccent,
-    scrollCue,
-    header,
-    ".ref-intro",
-    ".ref-intro *",
-  ]);
-
   document.documentElement.classList.remove("is-refined-intro");
   window.scrollTo({ top: 0, behavior: "auto" });
 
-  gsap.set(heroInitials, { opacity: 1, clearProps: "clipPath" });
-  gsap.set(heroTails, { opacity: 1, clearProps: "clipPath" });
-  gsap.set(heroWords, {
-    y: 26,
-    opacity: 0,
-    willChange: "transform, opacity",
-  });
-  gsap.set(meta, { opacity: 0, y: 6 });
-  gsap.set(thesis, { opacity: 1, y: 0 });
-  gsap.set(thesisAccent, {
-    scaleY: 0,
-    transformOrigin: "top center",
-    willChange: "transform",
-  });
-  // The thesis is the page's largest text: it stays visible under the opening curtain (LCP) and only
-  // slides into place, instead of waiting at opacity 0 for its turn.
-  gsap.set(thesisCopy, {
-    opacity: 1,
-    x: -12,
-    willChange: "transform, opacity",
-  });
-  gsap.set(scrollCue, { opacity: 0, y: 8 });
-  gsap.set(header, { opacity: 0, y: -6 });
+  for (const element of [...heroInitials, ...heroTails]) {
+    element.style.opacity = "1";
+    element.style.removeProperty("clip-path");
+  }
+  for (const word of heroWords) Object.assign(word.style, { transform: "translateY(26px)", opacity: "0", willChange: "transform, opacity" });
+  Object.assign(meta.style, { opacity: "0", transform: "translateY(6px)" });
+  Object.assign(thesis.style, { opacity: "1", transform: "none" });
+  Object.assign(thesisAccent.style, { transform: "scaleY(0)", transformOrigin: "top center", willChange: "transform" });
+  // Keep the largest text visible for LCP, underneath the curtain.
+  Object.assign(thesisCopy.style, { opacity: "1", transform: "translateX(-12px)", willChange: "transform, opacity" });
+  Object.assign(scrollCue.style, { opacity: "0", transform: "translateY(8px)" });
+  Object.assign(header.style, { opacity: "0", transform: "translateY(-6px)" });
 
   const opening = createOpening();
   const unlockInput = lockInput();
@@ -141,89 +117,71 @@ export const mountHeroExperience = () => {
   const openingMeta = opening.querySelector<HTMLElement>(".creative-opening__meta");
   const openingProgress = opening.querySelector<HTMLElement>(".creative-opening__progress > i");
 
-  const timeline = gsap.timeline({
-    onComplete: () => {
-      opening.remove();
-      unlockInput();
-      gsap.set(heroWords, { clearProps: "willChange" });
-      gsap.set(thesisCopy, { clearProps: "willChange" });
-      gsap.set(thesisAccent, { clearProps: "willChange" });
-      document.documentElement.classList.add("creative-hero-complete");
-    },
+  if (!openingMark || !openingRule || !openingLabel || !openingMeta || !openingProgress) {
+    opening.remove();
+    unlockInput();
+    for (const element of [...heroWords, meta, thesisAccent, thesisCopy, scrollCue, header]) {
+      element.style.removeProperty("opacity");
+      element.style.removeProperty("transform");
+      element.style.removeProperty("will-change");
+    }
+    document.documentElement.classList.add("creative-hero-complete");
+    return () => undefined;
+  }
+  let disposed = false;
+  const timeline = animate([
+    [openingMark, { opacity: [0, 1], y: [10, 0] }, { at: 0, duration: 0.32, ease: SETTLE_EASE }],
+    [openingRule, { scaleX: [0, 1] }, { at: 0.10, duration: 0.34, ease: STRUCTURAL_EASE }],
+    [openingLabel, { opacity: [0, 1], x: [-6, 0] }, { at: 0.20, duration: 0.28, ease: SETTLE_EASE }],
+    [openingMeta, { opacity: [0, 1], y: [4, 0] }, { at: 0.24, duration: 0.24, ease: SETTLE_EASE }],
+    [openingProgress, { scaleX: [0, 1] }, { at: 0.04, duration: 0.42, ease: STRUCTURAL_EASE }],
+    [opening, { clipPath: ["inset(0% 0% 0% 0%)", "inset(0% 0% 100% 0%)"] }, { at: 0.46, duration: 0.62, ease: STRUCTURAL_EASE }],
+    [heroWords, { y: [26, 0], opacity: [0, 1] }, { at: 0.74, duration: 0.48, delay: stagger(0.07), ease: SETTLE_EASE }],
+    [thesisAccent, { scaleY: [0, 1] }, { at: 1.08, duration: 0.16, ease: STRUCTURAL_EASE }],
+    [thesisCopy, { x: [-12, 0] }, { at: 1.12, duration: 0.24, ease: SETTLE_EASE }],
+    [meta, { opacity: [0, 1], y: [6, 0] }, { at: 1.40, duration: 0.18, ease: SETTLE_EASE }],
+    [header, { opacity: [0, 1], y: [-6, 0] }, { at: 1.46, duration: 0.18, ease: SETTLE_EASE }],
+    [scrollCue, { opacity: [0, 1], y: [8, 0] }, { at: 1.52, duration: 0.18, ease: SETTLE_EASE }],
+  ]);
+  void timeline.then(() => {
+    if (disposed) return;
+    opening.remove();
+    unlockInput();
+    for (const element of [...heroWords, thesisCopy, thesisAccent]) element.style.removeProperty("will-change");
+    document.documentElement.classList.add("creative-hero-complete");
   });
 
-  timeline
-    .fromTo(
-      openingMark,
-      { opacity: 0, y: 10 },
-      { opacity: 1, y: 0, duration: 0.32, ease: SETTLE_EASE },
-      0,
-    )
-    .to(openingRule, { scaleX: 1, duration: 0.34, ease: STRUCTURAL_EASE }, 0.10)
-    .fromTo(
-      openingLabel,
-      { opacity: 0, x: -6 },
-      { opacity: 1, x: 0, duration: 0.28, ease: SETTLE_EASE },
-      0.20,
-    )
-    .fromTo(
-      openingMeta,
-      { opacity: 0, y: 4 },
-      { opacity: 1, y: 0, duration: 0.24, ease: SETTLE_EASE },
-      0.24,
-    )
-    .to(openingProgress, { scaleX: 1, duration: 0.42, ease: STRUCTURAL_EASE }, 0.04)
-    .addLabel("curtain", 0.46)
-    .to(
-      opening,
-      { clipPath: "inset(0% 0% 100% 0%)", duration: 0.62, ease: STRUCTURAL_EASE },
-      "curtain",
-    )
-    .addLabel("name", "curtain+=0.28")
-    .to(
-      heroWords,
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.48,
-        stagger: 0.07,
-        ease: SETTLE_EASE,
-      },
-      "name",
-    )
-    .addLabel("thesis", "name+=0.34")
-    .to(thesisAccent, { scaleY: 1, duration: 0.16, ease: STRUCTURAL_EASE }, "thesis")
-    .to(
-      thesisCopy,
-      { opacity: 1, x: 0, duration: 0.24, ease: SETTLE_EASE },
-      "thesis+=0.04",
-    )
-    .to(meta, { opacity: 1, y: 0, duration: 0.18, ease: SETTLE_EASE }, "thesis+=0.32")
-    .to(header, { opacity: 1, y: 0, duration: 0.18, ease: SETTLE_EASE }, "thesis+=0.38")
-    .to(scrollCue, { opacity: 1, y: 0, duration: 0.18, ease: SETTLE_EASE }, "thesis+=0.44");
-
   const title = hero.querySelector<HTMLElement>(".ref-hero__title");
-  const titleX = title ? gsap.quickTo(title, "x", { duration: 1.25, ease: SETTLE_EASE }) : null;
-  const titleY = title ? gsap.quickTo(title, "y", { duration: 1.25, ease: SETTLE_EASE }) : null;
-  const thesisX = gsap.quickTo(thesis, "x", { duration: 1.4, ease: SETTLE_EASE });
-  const thesisY = gsap.quickTo(thesis, "y", { duration: 1.4, ease: SETTLE_EASE });
+  const parallax = (element: HTMLElement, duration: number) => {
+    const x = motionValue(0);
+    const y = motionValue(0);
+    // Keep the stylesheet's transform (notably translateY(-50%) on the title).
+    const sync = () => { element.style.translate = `${x.get()}px ${y.get()}px`; };
+    const detachX = x.on("change", sync);
+    const detachY = y.on("change", sync);
+    return {
+      move: (nextX: number, nextY: number) => {
+        animate(x, nextX, { duration, ease: SETTLE_EASE });
+        animate(y, nextY, { duration, ease: SETTLE_EASE });
+      },
+      stop: () => { x.stop(); y.stop(); detachX(); detachY(); element.style.removeProperty("translate"); },
+    };
+  };
+  const titleMotion = title ? parallax(title, 1.25) : null;
+  const thesisMotion = parallax(thesis, 1.4);
 
   const onHeroPointerMove = (event: PointerEvent) => {
     const rect = hero.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
     const ny = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-    titleX?.(nx * 9);
-    titleY?.(ny * 5);
-    thesisX(nx * -4);
-    thesisY(ny * -3);
+    titleMotion?.move(nx * 9, ny * 5);
+    thesisMotion.move(nx * -4, ny * -3);
     hero.dataset.heroHover = "true";
   };
 
   const onHeroPointerLeave = () => {
-    titleX?.(0);
-    titleY?.(0);
-    thesisX(0);
-    thesisY(0);
+    titleMotion?.move(0, 0);
+    thesisMotion.move(0, 0);
     hero.dataset.heroHover = "false";
   };
 
@@ -231,7 +189,10 @@ export const mountHeroExperience = () => {
   hero.addEventListener("pointerleave", onHeroPointerLeave, { passive: true });
 
   return () => {
-    timeline.kill();
+    disposed = true;
+    timeline.stop();
+    titleMotion?.stop();
+    thesisMotion.stop();
     unlockInput();
     opening.remove();
     hero.removeEventListener("pointermove", onHeroPointerMove);

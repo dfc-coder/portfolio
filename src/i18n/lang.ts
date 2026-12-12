@@ -22,7 +22,7 @@ export const lang = ref<Lang>(detect());
 /**
  * Switches the language in place: no reload, no remount. `ui` and the localized content follow `lang`
  * synchronously (see ui.ts / content.ts), Vue then rewrites only the text nodes that changed, and the
- * GSAP layers, the WebGL stage and the scroll position are never touched.
+ * Motion layers, the WebGL stage and the scroll position are never touched.
  *
  * The swap runs inside a View Transition when the browser has one, so the old and the new text
  * cross-fade instead of cutting. Without it, or with reduced motion, it is an instant swap.

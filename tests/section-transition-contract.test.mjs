@@ -9,8 +9,8 @@ test("the transition carries the destination label and moves with the direction"
   const transition = await read("src/experiences/section-transition.ts");
   const scroll = await read("src/experiences/scroll.ts");
 
-  assert.match(transition, /yPercent: 100 \* dir/);
-  assert.match(transition, /yPercent: -100 \* dir/);
+  assert.match(transition, /translateY\(\$\{100 \* dir\}%\)/);
+  assert.match(transition, /\$\{-100 \* dir\}%/);
   assert.match(transition, /title\.textContent = label\?\.title/);
   assert.match(scroll, /sectionLabel\(button\)/);
   assert.match(scroll, /querySelector\("strong"\)/);
@@ -23,7 +23,7 @@ test("input is blocked only while the old section is covered", async () => {
 
   assert.match(transition, /"is-section-transitioning", "is-section-covering"/);
   // Released after the commit, before the plate uncovers the new section.
-  assert.match(transition, /\.add\(commitOnce\)[\s\S]*?remove\("is-section-covering"\)[\s\S]*?yPercent: -100 \* dir/);
+  assert.match(transition, /commitOnce\(\)[\s\S]*?COMMIT_HOLD_SECONDS[\s\S]*?remove\("is-section-covering"\)[\s\S]*?\$\{-100 \* dir\}%/);
   assert.match(scroll, /classList\.contains\("is-section-covering"\)/);
   assert.doesNotMatch(scroll, /classList\.contains\("is-section-transitioning"\)/);
   assert.match(css, /html\.is-section-covering \.ref-navigation-transition\s*\{[^}]*pointer-events:\s*auto/);

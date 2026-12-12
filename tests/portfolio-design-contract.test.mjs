@@ -47,7 +47,9 @@ test("architecture: pnpm remains the only frontend package manager", async () =>
   await absent("package-lock.json");
   assert.match(packageJson.packageManager, /^pnpm@12\.29\.0\+sha512\.[a-f0-9]{128}$/);
   assert.match(workspace, /allowBuilds:\s*\n\s*esbuild:\s*true/);
-  assert.ok(packageJson.dependencies.gsap);
+  assert.ok(packageJson.dependencies.motion);
+  assert.equal(packageJson.dependencies.gsap, undefined);
+  assert.equal(packageJson.devDependencies?.gsap, undefined);
   assert.ok(packageJson.dependencies.three);
   assert.ok(packageJson.dependencies.vue);
 });
@@ -105,33 +107,30 @@ test("architecture: runtime anchor headers cannot be removed by visual refactors
   assert.match(systemsRuntime, /querySelector<HTMLElement>\("\.systems-header"\)/);
 });
 
-test("architecture: one GSAP module owns ScrollTrigger registration", async () => {
-  const motion = await read("src/motion/gsap.ts");
-  const scroll = await read("src/experiences/scroll.ts");
-  const hero = await read("src/experiences/hero.ts");
-  const transition = await read("src/experiences/section-transition.ts");
-
-  assert.match(motion, /import gsap from "gsap"/);
-  assert.match(motion, /ScrollTrigger/);
-  assert.match(motion, /gsap\.registerPlugin\(ScrollTrigger\)/);
-  assert.match(scroll, /from "\.\.\/motion\/gsap"/);
-  assert.match(hero, /from "\.\.\/motion\/gsap"/);
-  assert.match(transition, /from "\.\.\/motion\/gsap"/);
-  assert.doesNotMatch(scroll, /from "gsap(?:\/ScrollTrigger)?"/);
-  assert.doesNotMatch(hero, /from "gsap"/);
+test("architecture: animation modules use Motion without a GSAP compatibility layer", async () => {
+  await absent("src/motion/gsap.ts");
+  for (const name of ["scroll", "hero", "gallery", "section-transition", "cursor"]) {
+    const source = await read(`src/experiences/${name}.ts`);
+    assert.match(source, /from "motion"/);
+    assert.doesNotMatch(source, /from "[^"\n]*gsap|ScrollTrigger/);
+  }
 });
 
-test("architecture: GSAP ScrollTrigger is the single physical scroll owner", async () => {
+test("architecture: Motion tracks the single physical scroll owner", async () => {
   const component = await read("src/components/PortfolioExperience.vue");
   const scroll = await read("src/experiences/scroll.ts");
   const gallery = await read("src/experiences/gallery.ts");
 
   assert.doesNotMatch(component, /ScrollTrigger|addEventListener\("wheel"/);
   assert.doesNotMatch(gallery, /addEventListener\("wheel"|scrollToNode|WHEEL_EXIT_LOCK/);
-  assert.match(scroll, /ScrollTrigger\.create/);
+  assert.match(scroll, /const stopTracking = scroll\(/);
+  assert.match(scroll, /offset: \["start start", "end end"\]/);
+  assert.match(scroll, /stopTracking\(\)/);
+  assert.match(scroll, /refreshScroll\(\)/);
   assert.match(scroll, /mapPhysicalProgressToVirtualProgress/);
   assert.match(scroll, /narrativeRuntime\.publish/);
-  assert.match(scroll, /gsap\.to\(scrollProxy/);
+  assert.match(scroll, /animate\(scrollY, destination/);
+  assert.match(scroll, /scrollTween\?\.stop\(\)/);
   assert.doesNotMatch(scroll, /requestAnimationFrame\(runSmoothScroll\)/);
 });
 
@@ -187,7 +186,8 @@ test("architecture: persistent Three stage owns WebGL; the menu transition is pl
 
   assert.match(transition, /document\.body\.append\(overlay\)/);
   assert.doesNotMatch(transition, /getContext|WebGL|fragmentShader/);
-  assert.match(transition, /gsap\s*\.timeline/);
+  assert.match(transition, /const cover = animate\(/);
+  assert.match(transition, /const reveal = animate\(/);
   assert.doesNotMatch(transition, /requestAnimationFrame/);
   assert.match(continuity, /\.ref-navigation-transition\.is-active/);
 });
