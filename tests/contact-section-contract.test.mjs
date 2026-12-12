@@ -34,6 +34,8 @@ test("final scene is a contact closing built from the CV, with real destinations
   const data = await read("src/experiences/contact-data.ts");
   const contact = await read("src/components/narrative/ContactScene.vue");
   const portfolio = await read("src/components/PortfolioExperience.vue");
+  const fallback = await read("src/components/TextPortfolio.vue");
+  const navigation = await read("src/components/PortfolioNavigation.vue");
 
   assert.match(data, /email: "diegocanomera@gmail\.com"/);
   assert.match(data, /github: "https:\/\/github\.com\/dfc-coder"/);
@@ -47,7 +49,7 @@ test("final scene is a contact closing built from the CV, with real destinations
   assert.equal((contact.match(/target="_blank"/g) ?? []).length, (contact.match(/rel="noopener noreferrer"/g) ?? []).length);
   assert.match(contact, /:href="contact\.linkedin"/);
   assert.match(contact, /<span>LINKEDIN<\/span>/);
-  assert.match(portfolio, /:href="contact\.linkedin"/);
+  assert.match(fallback, /:href="contact\.linkedin"/);
   assert.match(contact, /href="\/downloads\/diego-cano-cv\.pdf"/);
   assert.match(contact, /download="Diego-Fernando-Cano-CV\.pdf"/);
   assert.match(contact, /Download CV \(PDF\)/);
@@ -61,8 +63,8 @@ test("final scene is a contact closing built from the CV, with real destinations
   assert.match(styles, /\.contact-scene__list a\.contact-scene__download:hover\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--color-accent\) 18%, transparent\)/s);
   assert.match(styles, /\.contact-scene__list a\.contact-scene__download:hover\s*\{[^}]*box-shadow:[\s\S]*var\(--color-accent\) 28%, transparent/s);
   await access(resolve(root, "public/downloads/diego-cano-cv.pdf"));
-  assert.match(portfolio, /<strong>Contact<\/strong>/);
-  assert.doesNotMatch(portfolio, /<strong>Agent<\/strong>/);
+  assert.match(navigation, /<strong>Contact<\/strong>/);
+  assert.doesNotMatch(navigation, /<strong>Agent<\/strong>/);
 });
 
 test("contact links are reachable by keyboard only while their scene is active", async () => {
@@ -75,8 +77,7 @@ test("contact links are reachable by keyboard only while their scene is active",
 });
 
 test("accessible fallback index also offers the contact destinations", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
-  const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
+  const fallback = await read("src/components/TextPortfolio.vue");
 
   assert.match(fallback, /<h2>Contact<\/h2>/);
   assert.match(fallback, /mailto:\$\{contact\.email\}/);

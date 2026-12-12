@@ -49,7 +49,7 @@ test("mobile layouts use no sub-11px text and keep the whole stack list", async 
 });
 
 test("hero states the offer concretely and keeps the principle", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/narrative/HeroScene.vue");
   const thesis = portfolio.match(/<p class="ref-hero__thesis">([\s\S]*?)<\/p>/)?.[1] ?? "";
 
   assert.match(thesis, /RAG/);
@@ -76,19 +76,19 @@ test("section index follows the narrative node", async () => {
 
 test("dock marks the current section and offers the text version on touch devices", async () => {
   const portfolio = await read("src/components/PortfolioExperience.vue");
+  const navigation = await read("src/components/PortfolioNavigation.vue");
   const shell = await read("src/styles/shell.css");
 
-  assert.match(portfolio, /:aria-current="currentSection === \d \? 'location' : undefined"/);
+  assert.match(navigation, /:aria-current="currentSection === \d \? 'location' : undefined"/);
   assert.match(portfolio, /narrativeRuntime\.subscribe/);
-  assert.match(portfolio, /<button[^>]*@click="enterTextMode"[^>]*>[\s\S]*Text version/);
+  assert.match(navigation, /<button[^>]*@click="enterTextMode"[^>]*>[\s\S]*Text version/);
   assert.match(shell, /\.ref-index button\[aria-current="location"\]/);
   assert.match(shell, /repeat\(5, var\(--dock-w\)\) auto auto/);
-  assert.match(portfolio, /:style="\{ '--dock-i': currentSection \}"/);
+  assert.match(navigation, /:style="\{ '--dock-i': currentSection \}"/);
 });
 
 test("text version carries the full system, role and stack content", async () => {
-  const portfolio = await read("src/components/PortfolioExperience.vue");
-  const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
+  const fallback = await read("src/components/TextPortfolio.vue");
 
   assert.match(fallback, /item\.detail/);
   assert.match(fallback, /item\.outcome/);

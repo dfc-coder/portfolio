@@ -70,18 +70,25 @@ test("semantics: visual narrative keeps one h1 and stable chapter headings", asy
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
   const contact = await read("src/components/narrative/ContactScene.vue");
-  const fallback = portfolio.slice(portfolio.indexOf('<section id="ref-fallback"'));
+  const fallback = await read("src/components/TextPortfolio.vue");
+  const hero = await read("src/components/narrative/HeroScene.vue");
+  const gallery = await read("src/components/narrative/GalleryScene.vue");
+  const navigation = await read("src/components/PortfolioNavigation.vue");
 
-  const experience = portfolio.slice(0, portfolio.indexOf('<section id="ref-fallback"'));
+  const experience = [portfolio, hero, gallery, navigation].join("\n");
 
   assert.equal((experience.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(portfolio, /<h1 class="ref-hero__title"/);
+  assert.match(portfolio, /<HeroScene\s*\/>/);
+  assert.match(portfolio, /<GalleryScene\s*\/>/);
+  assert.match(portfolio, /<PortfolioNavigation\b/);
+  assert.match(portfolio, /<TextPortfolio\b/);
+  assert.match(hero, /<h1 class="ref-hero__title"/);
   assert.match(header, /<h2 class="narrative-header__heading"/);
   assert.match(trajectory, /<NarrativeHeader[\s\S]*class="trajectory-header"/);
   assert.match(systems, /<NarrativeHeader[\s\S]*class="systems-header"/);
   assert.match(trajectory, /<h3>\{\{ experience\.role \}\}<\/h3>/);
   assert.match(systems, /<h3>\{\{ project\.title \}\}<\/h3>/);
-  assert.match(portfolio, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
+  assert.match(gallery, /<h2 class="ref-marker">[\s\S]*VISUAL ARCHIVE/);
   assert.match(contact, /<h2 class="ref-marker">[\s\S]*CONTACT/);
   assert.match(fallback, /<component :is="textMode \? 'h1' : 'p'" class="ref-fallback__title">/, "the text version has its own single h1, only while it is shown");
 });
@@ -189,7 +196,7 @@ test("architecture: section titles share one register without changing component
   const bridges = await read("src/styles/chapter-bridges.css");
   const trajectory = await read("src/components/narrative/TrajectoryScene.vue");
   const systems = await read("src/components/narrative/SystemsScene.vue");
-  const portfolio = await read("src/components/PortfolioExperience.vue");
+  const portfolio = await read("src/components/narrative/GalleryScene.vue");
   const contact = await read("src/components/narrative/ContactScene.vue");
 
   assert.match(bridges, /Persistent section chrome/);
@@ -228,7 +235,7 @@ test("architecture: continuity no longer owns an animation loop", async () => {
 });
 
 test("architecture: Gallery remains isolated outside its active scene", async () => {
-  const component = await read("src/components/PortfolioExperience.vue");
+  const component = await read("src/components/narrative/GalleryScene.vue");
   const scrollCss = await read("src/experiences/scroll.css");
   const gallery = await read("src/experiences/gallery.ts");
 

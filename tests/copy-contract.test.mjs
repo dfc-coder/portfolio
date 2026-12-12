@@ -89,6 +89,8 @@ test("the gallery has Spanish copy for every artwork, and the card, viewer and t
   // The viewer and card labels are written by hand, so they re-sync on every switch.
   assert.match(gallerySource, /const syncCopy = \(\) =>/);
   assert.match(gallerySource, /watch\(\s*lang,/);
-  const experience = await readSource("src/components/PortfolioExperience.vue");
-  assert.match(experience, /localizedGallery as artworks/);
+  const galleryScene = await readSource("src/components/narrative/GalleryScene.vue");
+  const textPortfolio = await readSource("src/components/TextPortfolio.vue");
+  assert.match(galleryScene, /localizedGallery as artworks/);
+  assert.match(textPortfolio, /localizedGallery as artworks/);
 });
